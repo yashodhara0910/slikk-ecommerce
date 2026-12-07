@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Details — SLIKK</title>
+  <link rel="stylesheet" href="/css/slikk.css" />
+</head>
+<body>
+  <div id="navbar-host"></div>
+
+  <main class="container" id="pdp-root">
+    <p style="padding:48px 0;color:var(--muted);">Loading product...</p>
+  </main>
+
+  <div id="footer-host"></div>
+
+  <script type="module">
+    import { Auth, apiFetch, renderNavbar, renderFooter, formatINR, showToast, escapeHtml, fetchWishlistedIds } from '/js/api.js';
+
+    await renderNavbar();
+    renderFooter();
+
+    const slug = new URLSearchParams(window.location.search).get('slug');
+    const root = document.getElementById('pdp-root');
+
+    if (!slug) {
+      root.innerHTML = '<p style="padding:48px 0;">Product not specified. <a href="/shop.html" style="color:var(--accent);">Return to shop</a></p>';
+    } else {
+      try {
+        const [product, wishIds] = await Promise.all([
+          apiFetch(`/products/${encodeURIComponent(slug)}`),
+          fetchWishlistedIds()
+        ]);
+        renderPdp(product, wishIds.has(product.id));
+      } catch (err) {
+        root.innerHTML = `<p style="padding:48px 0;color:var(--danger);">${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    function renderPdp(p, isWishlisted) {
+      document.title = `${p.name} — SLIKK`;
+      const imgs = (p.images && p.images.length) ? p.images.map(i => i.imageUrl) : [p.primaryImageUrl || 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80'];
+      let selectedSize = p.sizes[0] || 'M';
+      let selectedColor = p.colors[0] || 'Black';
+      let qty = 1;
+
+      root.innerHTML = `
+        <div style="padding-top:20px;font-size:0.84rem;color:var(--muted);">
+          <a href="/index.html">Home</a> / <a href="/shop.html?gender=${p.gender}">${escapeHtml(p.gender)}</a> /
+          <a href="/shop.html?category=${encodeURIComponent(p.categorySlug)}">${escapeHtml(p.categoryName)}</a> /
+          <span style="color:var(--ink);font-weight:600;">${escapeHtml(p.name)}</span>
+        </div>
+        <section class="pdp-grid">
+          <div class="pdp-gallery">
+            <div class="pdp-thumbs" id="pdp-thumbs">
+              ${imgs.map((url, idx) => `<img src="${escapeHtml(url)}" class="${idx === 0 ? 'active' : ''}" data-img="${escapeHtml(url)}" alt="Thumb" />`).join('')}
+            </div>
+            <img id="pdp-main-img" class="pdp-main-img" src="${escapeHtml(imgs[0])}" alt="${escapeHtml(p.name)}" />
+          </div>
+          <div>
+            <span class="product-brand">${escapeHtml(p.brand)} • ${escapeHtml(p.categoryName)}</span>
+            <h1 style="font-family:var(--font-display);font-size:2rem;margin:6px 0 12px;">${escapeHtml(p.name)}</h1>
+
+            <div class="product-price-row" style="margin-bottom:16px;">
+              <span class="price-now" style="font-size:1.5rem;">${formatINR(p.effectivePrice)}</span>
+              ${p.discountPercent > 0 ? `<span class="price-old" style="font-size:1.05rem;">${formatINR(p.price)}</span>
+              <span class="status-pill" style="background:var(--accent);color:#fff;">${p.discountPercent}% OFF</span>` : ''}
+            </div>
+
+            <p style="color:var(--muted);margin-bottom:22px;">${escapeHtml(p.description || '')}</p>
+
+            <div>
+              <strong>Select Size</strong>
+              <div class="option-pills" id="size-pills">
+                ${p.sizes.map((s, idx) => `<button type="button" class="option-pill ${idx === 0 ? 'selected' : ''}" data-size="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}
+              </div>
+            </div>
+
+            <div>
+              <strong>Select Color</strong>
+              <div class="option-pills" id="color-pills">
+                ${p.colors.map((c, idx) => `<button type="button" class="option-pill ${idx === 0 ? 'selected' : ''}" data-color="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join('')}
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:22px;">
+              <div class="qty-stepper">
+                <button type="button" id="qty-dec">-</button>
+                <span id="qty-val">1</span>
+                <button type="button" id="qty-inc">+</button>
+              </div>
+              <span class="stock-tag ${p.stockQuantity <= 5 ? 'low' : ''} ${p.stockQuantity <= 0 ? 'out' : ''}">
+                ${p.stockQuantity > 0 ? `${p.stockQuantity} units in stock` : 'Out of Stock'}
+              </span>
+            </div>
+
+            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:26px;">
+              <button type="button" id="add-bag-btn" class="btn btn-primary" style="flex:1;min-width:200px;" ${p.stockQuantity <= 0 ? 'disabled' : ''}>
+                ${p.stockQuantity > 0 ? 'Add to Shopping Bag' : 'Out of Stock'}
+              </button>
+              <button type="button" id="wish-btn" class="btn btn-outline">
+                ${isWishlisted ? '♥ Saved' : '♡ Save to Wishlist'}
+              </button>
+            </div>
+
+            <div class="panel" style="background:var(--surface);">
+              <p style="font-size:0.86rem;"><strong>Fabric & Care:</strong> ${escapeHtml(p.material || 'Premium Cotton Blend')}</p>
+              <p style="font-size:0.86rem;margin-top:6px;"><strong>Delivery:</strong> Free express shipping on orders over ₹1,499. Easy 7-day returns.</p>
+            </div>
+          </div>
+        </section>
+      `;
+
+      document.querySelectorAll('#pdp-thumbs img').forEach(img => {
+        img.addEventListener('click', () => {
+          document.getElementById('pdp-main-img').src = img.dataset.img;
+          document.querySelectorAll('#pdp-thumbs img').forEach(i => i.classList.remove('active'));
+          img.classList.add('active');
+        });
+      });
+
+      document.querySelectorAll('#size-pills .option-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedSize = btn.dataset.size;
+          document.querySelectorAll('#size-pills .option-pill').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+        });
+      });
+
+      document.querySelectorAll('#color-pills .option-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedColor = btn.dataset.color;
+          document.querySelectorAll('#color-pills .option-pill').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+        });
+      });
+
+      document.getElementById('qty-dec').addEventListener('click', () => {
+        if (qty > 1) { qty--; document.getElementById('qty-val').textContent = qty; }
+      });
+      document.getElementById('qty-inc').addEventListener('click', () => {
+        if (qty < p.stockQuantity) { qty++; document.getElementById('qty-val').textContent = qty; }
+      });
+
+      document.getElementById('add-bag-btn').addEventListener('click', async () => {
+        if (!Auth.isLoggedIn()) {
+          showToast('Please login to add items to your bag', true);
+          setTimeout(() => window.location.href = '/login.html', 900);
+          return;
+        }
+        try {
+          const cart = await apiFetch('/cart/items', {
+            method: 'POST',
+            body: JSON.stringify({ productId: p.id, size: selectedSize, color: selectedColor, quantity: qty })
+          });
+          const badge = document.getElementById('nav-cart-count');
+          if (badge) badge.textContent = cart.totalItems;
+          showToast('Added to your shopping bag!');
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+
+      document.getElementById('wish-btn').addEventListener('click', async () => {
+        if (!Auth.isLoggedIn()) {
+          showToast('Please login to save to wishlist', true);
+          setTimeout(() => window.location.href = '/login.html', 900);
+          return;
+        }
+        try {
+          const res = await apiFetch(`/wishlist/${p.id}`, { method: 'POST' });
+          document.getElementById('wish-btn').textContent = res.wishlisted ? '♥ Saved' : '♡ Save to Wishlist';
+          showToast(res.wishlisted ? 'Saved to wishlist' : 'Removed from wishlist');
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
+

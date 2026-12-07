@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shopping Bag — SLIKK</title>
+  <link rel="stylesheet" href="/css/slikk.css" />
+</head>
+<body>
+  <div id="navbar-host"></div>
+
+  <main class="container" style="padding-top:28px;">
+    <h1 style="font-family:var(--font-display);font-size:2rem;margin-bottom:6px;">Your Shopping Bag</h1>
+    <p id="bag-subtitle" style="color:var(--muted);margin-bottom:18px;">Review your selected items before checkout</p>
+
+    <div id="cart-root"></div>
+  </main>
+
+  <div id="footer-host"></div>
+
+  <script type="module">
+    import { Auth, apiFetch, renderNavbar, renderFooter, formatINR, showToast, escapeHtml } from '/js/api.js';
+
+    await renderNavbar();
+    renderFooter();
+
+    const root = document.getElementById('cart-root');
+
+    if (!Auth.isLoggedIn()) {
+      root.innerHTML = `
+        <div class="panel" style="text-align:center;padding:52px;">
+          <h3>Sign in to view your shopping bag</h3>
+          <p style="color:var(--muted);margin:8px 0 18px;">Your bag syncs across devices once you sign in.</p>
+          <a href="/login.html" class="btn btn-primary">Sign In</a>
+        </div>`;
+    } else {
+      loadCart();
+    }
+
+    async function loadCart() {
+      const cart = await apiFetch('/cart');
+      const badge = document.getElementById('nav-cart-count');
+      if (badge) badge.textContent = cart.totalItems;
+
+      if (!cart.items.length) {
+        root.innerHTML = `
+          <div class="panel" style="text-align:center;padding:56px;">
+            <h3>Your bag is empty</h3>
+            <p style="color:var(--muted);margin:8px 0 20px;">Looks like you haven't added any drops yet.</p>
+            <a href="/shop.html" class="btn btn-accent">Explore New Drops</a>
+          </div>`;
+        return;
+      }
+
+      root.innerHTML = `
+        <div class="two-col-layout">
+          <div class="panel" id="cart-items-panel">
+            ${cart.items.map(item => `
+              <div class="cart-item">
+                <a href="/product.html?slug=${encodeURIComponent(item.productSlug)}">
+                  <img src="${escapeHtml(item.imageUrl || 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=400&q=80')}" alt="${escapeHtml(item.productName)}" />
+                </a>
+                <div>
+                  <span class="product-brand">${escapeHtml(item.brand)}</span>
+                  <a href="/product.html?slug=${encodeURIComponent(item.productSlug)}" class="product-title" style="display:block;margin:2px 0 6px;">${escapeHtml(item.productName)}</a>
+                  <p style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;">
+                    Size: <strong>${escapeHtml(item.size)}</strong> • Color: <strong>${escapeHtml(item.color)}</strong>
+                  </p>
+                  <div style="display:flex;align-items:center;gap:14px;">
+                    <div class="qty-stepper">
+                      <button data-dec="${item.id}" data-qty="${item.quantity}">-</button>
+                      <span>${item.quantity}</span>
+                      <button data-inc="${item.id}" data-qty="${item.quantity}">+</button>
+                    </div>
+                    <button class="btn btn-sm" style="background:transparent;color:var(--danger);padding:4px 8px;" data-remove="${item.id}">Remove</button>
+                  </div>
+                </div>
+                <div style="text-align:right;">
+                  <div class="price-now">${formatINR(item.lineTotal)}</div>
+                  ${item.discountPercent > 0 ? `<div class="price-old">${formatINR(item.unitPrice * item.quantity)}</div>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <aside class="panel">
+            <h3 style="font-family:var(--font-display);margin-bottom:16px;">Order Summary</h3>
+            <div class="summary-row"><span>Bag Subtotal</span><span>${formatINR(cart.subtotal)}</span></div>
+            <div class="summary-row" style="color:var(--success);"><span>Discount Savings</span><span>-${formatINR(cart.discountTotal)}</span></div>
+            <div class="summary-row"><span>Express Shipping</span><span>${cart.shippingFee === 0 ? 'FREE' : formatINR(cart.shippingFee)}</span></div>
+            <div class="summary-row summary-total"><span>Total</span><span>${formatINR(cart.totalAmount)}</span></div>
+            <p style="font-size:0.8rem;color:var(--muted);margin:12px 0 18px;">
+              ${cart.shippingFee === 0 ? '✓ You unlocked FREE express shipping!' : 'Add items worth ₹1,499+ for FREE shipping.'}
+            </p>
+            <a href="/checkout.html" class="btn btn-accent" style="width:100%;">Proceed to Checkout →</a>
+          </aside>
+        </div>
+      `;
+
+      root.querySelectorAll('[data-dec]').forEach(btn => {
+        btn.addEventListener('click', () => updateQty(btn.dataset.dec, Number(btn.dataset.qty) - 1));
+      });
+      root.querySelectorAll('[data-inc]').forEach(btn => {
+        btn.addEventListener('click', () => updateQty(btn.dataset.inc, Number(btn.dataset.qty) + 1));
+      });
+      root.querySelectorAll('[data-remove]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          try {
+            await apiFetch(`/cart/items/${btn.dataset.remove}`, { method: 'DELETE' });
+            showToast('Item removed from bag');
+            loadCart();
+          } catch (err) { showToast(err.message, true); }
+        });
+      });
+    }
+
+    async function updateQty(itemId, newQty) {
+      if (newQty < 1) return;
+      try {
+        await apiFetch(`/cart/items/${itemId}`, {
+          method: 'PUT',
+          body: JSON.stringify({ quantity: newQty })
+        });
+        loadCart();
+      } catch (err) { showToast(err.message, true); }
+    }
+  </script>
+</body>
+</html>
+

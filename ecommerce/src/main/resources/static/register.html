@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account — SLIKK</title>
+  <link rel="stylesheet" href="/css/slikk.css" />
+</head>
+<body>
+  <div id="navbar-host"></div>
+
+  <main class="auth-wrap">
+    <div class="auth-card">
+      <h1 style="font-family:var(--font-display);font-size:1.9rem;margin-bottom:6px;">Join SLIKK</h1>
+      <p style="color:var(--muted);font-size:0.9rem;margin-bottom:22px;">Create your account for faster checkout & exclusive drops</p>
+
+      <form id="register-form">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="fullName" required placeholder="Aarav Mehta" />
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="email" required placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" id="phone" placeholder="+91 9876543210" />
+        </div>
+        <div class="form-group">
+          <label>Password (min 6 characters)</label>
+          <input type="password" id="password" required minlength="6" placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-accent" style="width:100%;margin-top:6px;">Create Account</button>
+      </form>
+
+      <p style="text-align:center;font-size:0.88rem;color:var(--muted);margin-top:20px;">
+        Already have an account? <a href="/login.html" style="color:var(--ink);font-weight:700;">Sign in</a>
+      </p>
+    </div>
+  </main>
+
+  <div id="footer-host"></div>
+
+  <script type="module">
+    import { Auth, apiFetch, renderNavbar, renderFooter, showToast } from '/js/api.js';
+
+    await renderNavbar();
+    renderFooter();
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiFetch('/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({
+            fullName: document.getElementById('fullName').value,
+            email: document.getElementById('email').value,
+            phone: document.getElementById('phone').value,
+            password: document.getElementById('password').value
+          })
+        });
+        Auth.setSession(res.token, res.user);
+        showToast('Account created! Welcome to SLIKK.');
+        setTimeout(() => window.location.href = '/index.html', 600);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  </script>
+</body>
+</html>
+

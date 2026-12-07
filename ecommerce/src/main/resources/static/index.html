@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SLIKK — Modern Streetwear & Fashion</title>
+  <link rel="stylesheet" href="/css/slikk.css?v=2" />
+</head>
+<body>
+  <!-- Slikk Opening Intro -->
+  <div class="slikk-intro" id="slikk-intro" aria-hidden="true">
+    <div class="slikk-intro-logo">SLIKK<span class="slikk-intro-dot"></span></div>
+    <div class="slikk-intro-sub">NEW WAVE FASHION</div>
+  </div>
+
+  <div id="navbar-host"></div>
+
+  <main class="container">
+    <!-- Hero Banner -->
+    <section class="hero">
+      <div class="hero-content">
+        <span class="hero-tag">DROP 04 • WINTER / STREET</span>
+        <h1>ELEVATED STREETWEAR. ZERO COMPROMISE.</h1>
+        <p>Heavyweight boxy tees, sculpted co-ords, tactical cargos, and bias-cut silhouettes crafted for the new wave.</p>
+        <div class="hero-actions">
+          <a href="/shop.html?gender=WOMEN" class="btn btn-accent">Shop Women</a>
+          <a href="/shop.html?gender=MEN" class="btn btn-outline" style="color:#fff;border-color:#fff;">Shop Men</a>
+        </div>
+      </div>
+      <div class="hero-media">
+        <img src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1100&q=85" alt="Slikk Fashion Editorial" />
+      </div>
+    </section>
+
+    <!-- Slikk Marquee -->
+    <div class="slikk-marquee reveal-up">
+      <div class="slikk-marquee-track">
+        <span>DROP 04 LIVE <b>•</b></span>
+        <span>FREE EXPRESS SHIPPING OVER ₹1,499 <b>•</b></span>
+        <span>240 GSM HEAVYWEIGHT COTTON <b>•</b></span>
+        <span>EASY 7-DAY RETURNS <b>•</b></span>
+        <span>DROP 04 LIVE <b>•</b></span>
+        <span>FREE EXPRESS SHIPPING OVER ₹1,499 <b>•</b></span>
+        <span>240 GSM HEAVYWEIGHT COTTON <b>•</b></span>
+        <span>EASY 7-DAY RETURNS <b>•</b></span>
+      </div>
+    </div>
+
+    <!-- Dual Promo Split -->
+    <section class="split-grid reveal-up">
+      <a href="/shop.html?gender=MEN" class="promo-card">
+        <img src="https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?auto=format&fit=crop&w=1000&q=80" alt="Men's Edit" />
+        <div class="promo-card-body">
+          <h3>THE MEN'S EDIT</h3>
+          <p>240 GSM oversized tees, utility cargos & cropped motos.</p>
+          <span class="btn btn-accent btn-sm">Explore Men →</span>
+        </div>
+      </a>
+      <a href="/shop.html?gender=WOMEN" class="promo-card">
+        <img src="https://images.unsplash.com/photo-1483985988655-71728e1935b8?auto=format&fit=crop&w=1000&q=80" alt="Women's Edit" />
+        <div class="promo-card-body">
+          <h3>THE WOMEN'S EDIT</h3>
+          <p>Bias-cut satin slips, ribbed co-ords & 90s wide denim.</p>
+          <span class="btn btn-accent btn-sm">Explore Women →</span>
+        </div>
+      </a>
+    </section>
+
+    <!-- Categories -->
+    <section class="reveal-up">
+      <div class="section-head">
+        <div>
+          <h2>Shop by Category</h2>
+          <p>Curated silhouettes across Men, Women, and Unisex Studio</p>
+        </div>
+        <a href="/shop.html" class="section-link">View All →</a>
+      </div>
+      <div id="home-categories" class="category-strip"></div>
+    </section>
+
+    <!-- Featured Drops -->
+    <section class="reveal-up">
+      <div class="section-head">
+        <div>
+          <h2>Featured Drops</h2>
+          <p>Editor-picked essentials with up to 30% launch offers</p>
+        </div>
+        <a href="/shop.html" class="section-link">Shop All →</a>
+      </div>
+      <div id="featured-grid" class="product-grid"></div>
+    </section>
+
+    <!-- Trending Now -->
+    <section class="reveal-up">
+      <div class="section-head">
+        <div>
+          <h2>Trending Now</h2>
+          <p>Most wishlisted styles this week</p>
+        </div>
+        <a href="/shop.html?sort=discount" class="section-link">Biggest Deals →</a>
+      </div>
+      <div id="trending-grid" class="product-grid"></div>
+    </section>
+  </main>
+
+  <div id="footer-host"></div>
+
+  <script type="module">
+    import { apiFetch, renderNavbar, renderFooter, renderProductCard, bindWishlistButtons, fetchWishlistedIds, escapeHtml } from '/js/api.js';
+
+    // Slikk Opening Animation
+    const intro = document.getElementById('slikk-intro');
+    setTimeout(() => {
+      intro?.classList.add('hide');
+      document.body.classList.add('intro-ready');
+      setTimeout(() => intro?.remove(), 700);
+    }, 1150);
+
+    // Smooth Scroll Reveal
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08 });
+    document.querySelectorAll('.reveal-up').forEach(el => observer.observe(el));
+
+    await renderNavbar();
+    renderFooter();
+
+    const [categories, featured, trending, wishIds] = await Promise.all([
+      apiFetch('/categories'),
+      apiFetch('/products/featured'),
+      apiFetch('/products/trending'),
+      fetchWishlistedIds()
+    ]);
+
+    const catHost = document.getElementById('home-categories');
+    catHost.innerHTML = categories.map(c => `
+      <a href="/shop.html?category=${encodeURIComponent(c.slug)}" class="cat-card">
+        <img src="${escapeHtml(c.imageUrl || 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=600&q=80')}" alt="${escapeHtml(c.name)}" />
+        <div class="cat-card-info">
+          <h4>${escapeHtml(c.name)}</h4>
+          <span>${escapeHtml(c.gender)} • ${c.productCount} styles</span>
+        </div>
+      </a>
+    `).join('');
+
+    const featHost = document.getElementById('featured-grid');
+    featHost.innerHTML = featured.map(p => renderProductCard(p, wishIds)).join('');
+    bindWishlistButtons(featHost);
+
+    const trendHost = document.getElementById('trending-grid');
+    trendHost.innerHTML = trending.map(p => renderProductCard(p, wishIds)).join('');
+    bindWishlistButtons(trendHost);
+  </script>
+</body>
+</html>
+

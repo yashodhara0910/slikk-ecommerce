@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout — SLIKK</title>
+  <link rel="stylesheet" href="/css/slikk.css" />
+</head>
+<body>
+  <div id="navbar-host"></div>
+
+  <main class="container" style="padding-top:28px;">
+    <h1 style="font-family:var(--font-display);font-size:2rem;margin-bottom:6px;">Checkout</h1>
+    <p style="color:var(--muted);margin-bottom:20px;">Select your delivery address and payment method</p>
+    <div id="checkout-root"></div>
+  </main>
+
+  <div id="footer-host"></div>
+
+  <script type="module">
+    import { Auth, apiFetch, renderNavbar, renderFooter, formatINR, showToast, escapeHtml } from '/js/api.js';
+
+    await renderNavbar();
+    renderFooter();
+
+    const root = document.getElementById('checkout-root');
+    if (!Auth.isLoggedIn()) {
+      window.location.href = '/login.html';
+    } else {
+      initCheckout();
+    }
+
+    async function initCheckout() {
+      const [cart, addresses] = await Promise.all([apiFetch('/cart'), apiFetch('/addresses')]);
+      if (!cart.items.length) {
+        root.innerHTML = `<div class="panel" style="text-align:center;padding:48px;"><h3>Your bag is empty</h3><a href="/shop.html" class="btn btn-primary" style="margin-top:14px;">Shop Now</a></div>`;
+        return;
+      }
+
+      let selectedAddressId = addresses[0]?.id || null;
+      let selectedPayment = 'UPI';
+
+      root.innerHTML = `
+        <div class="two-col-layout">
+          <div style="display:flex;flex-direction:column;gap:20px;">
+            <div class="panel">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                <h3 style="font-family:var(--font-display);">1. Delivery Address</h3>
+                <button type="button" id="toggle-addr-form" class="btn btn-outline btn-sm">+ Add New Address</button>
+              </div>
+              <div id="addr-list" style="display:grid;gap:10px;">
+                ${addresses.length ? addresses.map(a => `
+                  <label style="display:flex;gap:12px;padding:12px;border:1.5px solid var(--border);border-radius:10px;cursor:pointer;">
+                    <input type="radio" name="addressId" value="${a.id}" ${a.id === selectedAddressId ? 'checked' : ''} />
+                    <div>
+                      <strong>${escapeHtml(a.fullName)}</strong> • ${escapeHtml(a.phone)}
+                      <div style="font-size:0.86rem;color:var(--muted);">
+                        ${escapeHtml(a.streetLine1)}${a.streetLine2 ? ', ' + escapeHtml(a.streetLine2) : ''}, ${escapeHtml(a.city)}, ${escapeHtml(a.state)} - ${escapeHtml(a.postalCode)}
+                      </div>
+                    </div>
+                  </label>
+                `).join('') : '<p style="color:var(--muted);font-size:0.9rem;">No saved addresses yet. Add one below.</p>'}
+              </div>
+
+              <form id="new-addr-form" style="display:${addresses.length ? 'none' : 'block'};margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                  <div class="form-group"><label>Full Name</label><input required name="fullName" placeholder="Riya Sharma" /></div>
+                  <div class="form-group"><label>Phone</label><input required name="phone" placeholder="+91 9876543210" /></div>
+                </div>
+                <div class="form-group"><label>Street Address</label><input required name="streetLine1" placeholder="Flat 402, MG Road" /></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+                  <div class="form-group"><label>City</label><input required name="city" placeholder="Bengaluru" /></div>
+                  <div class="form-group"><label>State</label><input required name="state" placeholder="Karnataka" /></div>
+                  <div class="form-group"><label>Postal Code</label><input required name="postalCode" placeholder="560001" /></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Save Address</button>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h3 style="font-family:var(--font-display);margin-bottom:14px;">2. Payment Method</h3>
+              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;" id="pay-methods">
+                ${[
+                  ['UPI', 'UPI (GPay / PhonePe)'],
+                  ['CARD', 'Credit / Debit Card'],
+                  ['NET_BANKING', 'Net Banking'],
+                  ['COD', 'Cash on Delivery']
+                ].map(([val, label]) => `
+                  <label style="display:flex;align-items:center;gap:10px;padding:12px;border:1.5px solid var(--border);border-radius:10px;cursor:pointer;">
+                    <input type="radio" name="paymentMethod" value="${val}" ${val === 'UPI' ? 'checked' : ''} />
+                    <span style="font-weight:600;font-size:0.9rem;">${label}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <aside class="panel">
+            <h3 style="font-family:var(--font-display);margin-bottom:14px;">Order Summary (${cart.totalItems} items)</h3>
+            <div style="max-height:220px;overflow-y:auto;margin-bottom:14px;">
+              ${cart.items.map(i => `
+                <div style="display:flex;justify-content:space-between;font-size:0.86rem;padding:6px 0;border-bottom:1px solid var(--border);">
+                  <span>${escapeHtml(i.productName)} (${escapeHtml(i.size)}) × ${i.quantity}</span>
+                  <strong>${formatINR(i.lineTotal)}</strong>
+                </div>
+              `).join('')}
+            </div>
+            <div class="summary-row"><span>Subtotal</span><span>${formatINR(cart.subtotal)}</span></div>
+            <div class="summary-row" style="color:var(--success);"><span>Discount</span><span>-${formatINR(cart.discountTotal)}</span></div>
+            <div class="summary-row"><span>Shipping</span><span>${cart.shippingFee === 0 ? 'FREE' : formatINR(cart.shippingFee)}</span></div>
+            <div class="summary-row summary-total"><span>Total Payable</span><span>${formatINR(cart.totalAmount)}</span></div>
+            <button type="button" id="place-order-btn" class="btn btn-accent" style="width:100%;margin-top:16px;">Place Order</button>
+          </aside>
+        </div>
+      `;
+
+      document.getElementById('toggle-addr-form').addEventListener('click', () => {
+        const form = document.getElementById('new-addr-form');
+        form.style.display = form.style.display === 'none' ? 'block' : 'none';
+      });
+
+      document.querySelectorAll('input[name="addressId"]').forEach(r => {
+        r.addEventListener('change', () => { selectedAddressId = Number(r.value); });
+      });
+      document.querySelectorAll('input[name="paymentMethod"]').forEach(r => {
+        r.addEventListener('change', () => { selectedPayment = r.value; });
+      });
+
+      document.getElementById('new-addr-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        try {
+          await apiFetch('/addresses', {
+            method: 'POST',
+            body: JSON.stringify({
+              fullName: fd.get('fullName'),
+              phone: fd.get('phone'),
+              streetLine1: fd.get('streetLine1'),
+              city: fd.get('city'),
+              state: fd.get('state'),
+              postalCode: fd.get('postalCode'),
+              country: 'India',
+              defaultAddress: true
+            })
+          });
+          showToast('Address saved!');
+          initCheckout();
+        } catch (err) { showToast(err.message, true); }
+      });
+
+      document.getElementById('place-order-btn').addEventListener('click', async () => {
+        if (!selectedAddressId) {
+          showToast('Please add and select a delivery address', true);
+          return;
+        }
+        try {
+          const order = await apiFetch('/orders', {
+            method: 'POST',
+            body: JSON.stringify({ addressId: selectedAddressId, paymentMethod: selectedPayment })
+          });
+          const badge = document.getElementById('nav-cart-count');
+          if (badge) badge.textContent = '0';
+          root.innerHTML = `
+            <div class="panel" style="text-align:center;padding:56px;max-width:620px;margin:20px auto;">
+              <span class="hero-tag" style="margin-bottom:14px;">ORDER CONFIRMED</span>
+              <h2 style="font-family:var(--font-display);font-size:2rem;margin-bottom:8px;">Thank you for shopping with SLIKK!</h2>
+              <p style="color:var(--muted);margin-bottom:18px;">Order <strong>${escapeHtml(order.orderNumber)}</strong> has been placed for <strong>${formatINR(order.totalAmount)}</strong>.</p>
+              <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+                <a href="/profile.html" class="btn btn-primary">View Order History</a>
+                <a href="/shop.html" class="btn btn-outline">Continue Shopping</a>
+              </div>
+            </div>
+          `;
+        } catch (err) { showToast(err.message, true); }
+      });
+    }
+  </script>
+</body>
+</html>
+

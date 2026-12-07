@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shop Catalog — SLIKK</title>
+  <link rel="stylesheet" href="/css/slikk.css" />
+</head>
+<body>
+  <div id="navbar-host"></div>
+
+  <main class="container" style="padding-top:24px;">
+    <div class="section-head" style="margin-bottom:8px;">
+      <div>
+        <h2 id="shop-heading">All Collections</h2>
+        <p id="shop-subheading">Explore the latest streetwear & contemporary drops</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <select id="sort-select" class="select-input">
+          <option value="newest">Sort: Newest</option>
+          <option value="price_asc">Price: Low to High</option>
+          <option value="price_desc">Price: High to Low</option>
+          <option value="discount">Biggest Discount</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="chip-group" id="gender-chips">
+        <button class="chip" data-gender="">All</button>
+        <button class="chip" data-gender="MEN">Men</button>
+        <button class="chip" data-gender="WOMEN">Women</button>
+        <button class="chip" data-gender="UNISEX">Unisex</button>
+      </div>
+      <div class="chip-group" id="category-chips"></div>
+    </div>
+
+    <div id="shop-grid" class="product-grid"></div>
+    <div id="shop-empty" style="display:none;text-align:center;padding:60px 16px;color:var(--muted);">
+      <h3>No products matched your filters</h3>
+      <p style="margin:8px 0 18px;">Try clearing your search or switching categories.</p>
+      <a href="/shop.html" class="btn btn-primary btn-sm">Reset Filters</a>
+    </div>
+  </main>
+
+  <div id="footer-host"></div>
+
+  <script type="module">
+    import { apiFetch, renderNavbar, renderFooter, renderProductCard, bindWishlistButtons, fetchWishlistedIds, escapeHtml } from '/js/api.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const state = {
+      gender: params.get('gender') || '',
+      category: params.get('category') || '',
+      q: params.get('q') || '',
+      sort: params.get('sort') || 'newest'
+    };
+
+    await renderNavbar(state.gender || 'CATEGORIES');
+    renderFooter();
+
+    document.getElementById('sort-select').value = state.sort;
+
+    async function loadCategories() {
+      const url = state.gender ? `/categories?gender=${state.gender}` : '/categories';
+      const cats = await apiFetch(url);
+      const host = document.getElementById('category-chips');
+      host.innerHTML = `<button class="chip ${!state.category ? 'active' : ''}" data-cat="">All Categories</button>` +
+        cats.map(c => `<button class="chip ${state.category === c.slug ? 'active' : ''}" data-cat="${escapeHtml(c.slug)}">${escapeHtml(c.name)}</button>`).join('');
+
+      host.querySelectorAll('[data-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.category = btn.dataset.cat;
+          loadProducts();
+          loadCategories();
+        });
+      });
+    }
+
+    async function loadProducts() {
+      document.querySelectorAll('#gender-chips .chip').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.gender === state.gender);
+      });
+
+      const heading = state.q
+        ? `Search: "${state.q}"`
+        : state.gender ? `${state.gender.charAt(0) + state.gender.slice(1).toLowerCase()} Collection` : 'All Collections';
+      document.getElementById('shop-heading').textContent = heading;
+
+      const qs = new URLSearchParams();
+      if (state.gender) qs.set('gender', state.gender);
+      if (state.category) qs.set('category', state.category);
+      if (state.q) qs.set('q', state.q);
+      qs.set('sort', state.sort);
+      qs.set('size', '40');
+
+      const [pageData, wishIds] = await Promise.all([
+        apiFetch(`/products?${qs.toString()}`),
+        fetchWishlistedIds()
+      ]);
+
+      const grid = document.getElementById('shop-grid');
+      const empty = document.getElementById('shop-empty');
+      if (!pageData.content.length) {
+        grid.innerHTML = '';
+        empty.style.display = 'block';
+      } else {
+        empty.style.display = 'none';
+        grid.innerHTML = pageData.content.map(p => renderProductCard(p, wishIds)).join('');
+        bindWishlistButtons(grid);
+      }
+    }
+
+    document.querySelectorAll('#gender-chips .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.gender = btn.dataset.gender;
+        state.category = '';
+        loadCategories();
+        loadProducts();
+      });
+    });
+
+    document.getElementById('sort-select').addEventListener('change', (e) => {
+      state.sort = e.target.value;
+      loadProducts();
+    });
+
+    await loadCategories();
+    await loadProducts();
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wishlist — SLIKK</title>
+  <link rel="stylesheet" href="/css/slikk.css" />
+</head>
+<body>
+  <div id="navbar-host"></div>
+
+  <main class="container" style="padding-top:28px;">
+    <h1 style="font-family:var(--font-display);font-size:2rem;margin-bottom:6px;">Your Wishlist</h1>
+    <p style="color:var(--muted);margin-bottom:24px;">Saved pieces you're eyeing</p>
+    <div id="wishlist-root"></div>
+  </main>
+
+  <div id="footer-host"></div>
+
+  <script type="module">
+    import { Auth, apiFetch, renderNavbar, renderFooter, renderProductCard, bindWishlistButtons } from '/js/api.js';
+
+    await renderNavbar();
+    renderFooter();
+
+    const root = document.getElementById('wishlist-root');
+    if (!Auth.isLoggedIn()) {
+      root.innerHTML = `
+        <div class="panel" style="text-align:center;padding:52px;">
+          <h3>Sign in to view your wishlist</h3>
+          <p style="color:var(--muted);margin:8px 0 18px;">Save your favorite styles for later.</p>
+          <a href="/login.html" class="btn btn-primary">Sign In</a>
+        </div>`;
+    } else {
+      const list = await apiFetch('/wishlist');
+      if (!list.length) {
+        root.innerHTML = `
+          <div class="panel" style="text-align:center;padding:52px;">
+            <h3>Your wishlist is empty</h3>
+            <p style="color:var(--muted);margin:8px 0 18px;">Tap the heart icon on any style to save it here.</p>
+            <a href="/shop.html" class="btn btn-accent">Browse Collection</a>
+          </div>`;
+      } else {
+        const wishIds = new Set(list.map(i => i.product.id));
+        root.innerHTML = `<div class="product-grid">${list.map(i => renderProductCard(i.product, wishIds)).join('')}</div>`;
+        bindWishlistButtons(root);
+      }
+    }
+  </script>
+</body>
+</html>
+
