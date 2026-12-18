@@ -13,44 +13,45 @@
     <div class="slikk-intro-sub">NEW WAVE FASHION</div>
   </div>
 
+  <!-- Full-Screen Kinetic Landing Entrance (Before Actual Website) -->
+  <section class="landing-entrance" id="landing-entrance">
+    <div class="landing-topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img src="/images/shopeva-logo.png" alt="shopeva.com" style="height:34px;width:auto;object-fit:contain;" />
+        <span class="hero-tag" style="margin:0;">DRESSED IN MOTION • 193 FRAMES</span>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <button type="button" class="kinetic-pill" id="kinetic-toggle-btn">⏸ Pause</button>
+        <button type="button" id="enter-store-top" class="btn btn-primary btn-sm">Enter Storefront ↓</button>
+      </div>
+    </div>
+
+    <div class="landing-stage" id="kinetic-stage">
+      <canvas id="hero-frame-canvas" width="1280" height="720" aria-label="Floating clothes fashion lookbook"></canvas>
+      <div class="kinetic-progress-track">
+        <div class="kinetic-progress-fill" id="kinetic-progress-fill"></div>
+      </div>
+    </div>
+
+    <div class="landing-bottom-dock">
+      <div class="landing-title-group">
+        <h1>FLOATING FITS. ZERO GRAVITY.</h1>
+        <span id="kinetic-live-label">● LIVE LOOKBOOK • Drag or swipe stage to scrub</span>
+      </div>
+      <div class="kinetic-chapters" id="kinetic-chapters" style="position:static;">
+        <button type="button" class="chapter-btn active" data-frame="0">01 • Men</button>
+        <button type="button" class="chapter-btn" data-frame="55">02 • Kids</button>
+        <button type="button" class="chapter-btn" data-frame="110">03 • Women</button>
+        <button type="button" class="chapter-btn" data-frame="155">04 • All 6 Finale</button>
+      </div>
+      <button type="button" id="enter-store-btn" class="btn btn-accent">Shop shopeva.com ↓</button>
+    </div>
+  </section>
+
+  <div id="storefront-anchor"></div>
   <div id="navbar-host"></div>
 
-  <main class="container">
-    <!-- Kinetic White-Studio Hero (193 Floating-Cloth Frames) -->
-    <section class="kinetic-hero">
-      <div class="kinetic-hero-copy">
-        <span class="hero-tag" style="align-self:flex-start;">DROP 04 • DRESSED IN MOTION</span>
-        <h1>FLOATING FITS.<br/>ZERO GRAVITY.</h1>
-        <p>Experience <strong>shopeva.com</strong> — drag across the stage or watch our 8-second kinetic lookbook assemble Men, Kids &amp; Women drops in mid-air.</p>
-        <div class="hero-actions">
-          <a href="/shop.html?gender=MEN" class="btn btn-primary">Shop Men</a>
-          <a href="/shop.html?gender=WOMEN" class="btn btn-accent">Shop Women</a>
-          <a href="/shop.html?gender=KIDS" class="btn btn-outline">Shop Kids</a>
-        </div>
-        <div style="margin-top:18px;font-size:0.78rem;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap;">
-          <span>⚡ Move cursor / swipe on stage to scrub</span>
-          <span>•</span>
-          <span>193 HD Studio Frames</span>
-        </div>
-      </div>
-
-      <div class="kinetic-stage" id="kinetic-stage">
-        <div class="kinetic-hud-top">
-          <span class="kinetic-pill" id="kinetic-live-label">● LIVE LOOKBOOK</span>
-          <button type="button" class="kinetic-pill" id="kinetic-toggle-btn">⏸ Pause</button>
-        </div>
-        <canvas id="hero-frame-canvas" width="1280" height="720" aria-label="Floating clothes fashion lookbook"></canvas>
-        <div class="kinetic-chapters" id="kinetic-chapters">
-          <button type="button" class="chapter-btn active" data-frame="0">01 • Men</button>
-          <button type="button" class="chapter-btn" data-frame="55">02 • Kids</button>
-          <button type="button" class="chapter-btn" data-frame="110">03 • Women</button>
-          <button type="button" class="chapter-btn" data-frame="155">04 • All 6 Finale</button>
-        </div>
-        <div class="kinetic-progress-track">
-          <div class="kinetic-progress-fill" id="kinetic-progress-fill"></div>
-        </div>
-      </div>
-    </section>
+  <main class="container" style="padding-top:18px;">
 
     <!-- Slikk Marquee -->
     <div class="slikk-marquee reveal-up">
@@ -349,10 +350,16 @@
     }
 
     loadFrame(0);
-    for (let i = 1; i < 30; i++) loadFrame(i);
-    setTimeout(() => {
-      for (let i = 30; i < TOTAL_FRAMES; i++) loadFrame(i);
-    }, 150);
+    for (let i = 1; i < 24; i++) loadFrame(i);
+    window.addEventListener('load', () => {
+      for (let i = 24; i < TOTAL_FRAMES; i++) loadFrame(i);
+    });
+
+    const scrollToStore = () => {
+      document.getElementById('storefront-anchor')?.scrollIntoView({ behavior: 'smooth' });
+    };
+    document.getElementById('enter-store-btn')?.addEventListener('click', scrollToStore);
+    document.getElementById('enter-store-top')?.addEventListener('click', scrollToStore);
 
     function animate(ts) {
       if (isPlaying && ts - lastTick >= 1000 / FPS) {

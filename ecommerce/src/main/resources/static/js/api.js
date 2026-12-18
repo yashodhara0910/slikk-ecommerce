@@ -43,6 +43,12 @@ export async function apiFetch(path, options = {}) {
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
 
   if (!res.ok) {
+    if (res.status === 404 && (!options.method || options.method.toUpperCase() === 'GET')
+        && (path.startsWith('/categories') || path.startsWith('/products'))) {
+      const { resolveStaticCatalog } = await import('/js/static-catalog.js');
+      const fallback = resolveStaticCatalog(path);
+      if (fallback !== null) return fallback;
+    }
     if (res.status === 401) {
       Auth.clearSession();
     }
