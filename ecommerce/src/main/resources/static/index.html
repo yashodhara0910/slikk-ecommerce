@@ -49,6 +49,7 @@
   </section>
 
   <div id="storefront-anchor"></div>
+  <div id="login-prompt-host"></div>
   <div id="navbar-host"></div>
 
   <main class="container" style="padding-top:18px;">
@@ -280,7 +281,7 @@
   <div id="footer-host"></div>
 
   <script type="module">
-    import { apiFetch, renderNavbar, renderFooter, renderProductCard, bindWishlistButtons, fetchWishlistedIds, showToast, escapeHtml } from '/js/api.js';
+    import { Auth, apiFetch, renderNavbar, renderFooter, renderProductCard, bindWishlistButtons, fetchWishlistedIds, showToast, escapeHtml } from '/js/api.js';
 
     document.querySelectorAll('.copy-promo-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -358,14 +359,70 @@
     const scrollToStore = () => {
       document.getElementById('storefront-anchor')?.scrollIntoView({ behavior: 'smooth' });
     };
-    document.getElementById('enter-store-btn')?.addEventListener('click', scrollToStore);
-    document.getElementById('enter-store-top')?.addEventListener('click', scrollToStore);
+
+    let loginPromptShown = false;
+    const promptHost = document.getElementById('login-prompt-host');
+
+    function showLoginPromptModal() {
+      if (Auth.isLoggedIn() || !promptHost) return;
+      loginPromptShown = true;
+      promptHost.innerHTML = `
+        <div class="slikk-modal-backdrop" id="landing-login-backdrop">
+          <div class="slikk-modal" role="dialog" aria-modal="true" style="text-align:center;">
+            <button class="slikk-modal-close" id="close-landing-login" title="Close">✕</button>
+            <img src="/images/shopeva-logo.png" alt="shopeva.com" style="height:34px;margin:0 auto 12px;" />
+            <span class="hero-tag" style="margin-bottom:10px;">MEMBER ACCESS</span>
+            <h3 style="font-family:var(--font-display);font-size:1.55rem;margin-bottom:6px;">Sign in to shopeva.com</h3>
+            <p style="font-size:0.88rem;color:var(--muted);margin-bottom:18px;">
+              Sign in to unlock your shopping bag, saved wishlist, promo codes (<strong>SAVE10</strong>), and instant UPI QR checkout.
+            </p>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <a href="/login.html" class="btn btn-accent" style="width:100%;">Sign In to Continue →</a>
+              <a href="/register.html" class="btn btn-outline" style="width:100%;">Create New Account</a>
+              <button type="button" id="guest-browse-btn" class="btn btn-sm" style="background:transparent;color:var(--muted);margin-top:4px;">
+                Continue as Guest ↓
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      const closeAndEnter = () => {
+        promptHost.innerHTML = '';
+        scrollToStore();
+      };
+      document.getElementById('close-landing-login')?.addEventListener('click', closeAndEnter);
+      document.getElementById('guest-browse-btn')?.addEventListener('click', closeAndEnter);
+      document.getElementById('landing-login-backdrop')?.addEventListener('click', (e) => {
+        if (e.target.id === 'landing-login-backdrop') closeAndEnter();
+      });
+    }
+
+    function handleEnterStore() {
+      if (!Auth.isLoggedIn() && !loginPromptShown) {
+        isPlaying = false;
+        toggleBtn.textContent = '▶ Play';
+        liveLabel.textContent = '❚❚ PAUSED';
+        showLoginPromptModal();
+      } else {
+        scrollToStore();
+      }
+    }
+
+    document.getElementById('enter-store-btn')?.addEventListener('click', handleEnterStore);
+    document.getElementById('enter-store-top')?.addEventListener('click', handleEnterStore);
 
     function animate(ts) {
       if (isPlaying && ts - lastTick >= 1000 / FPS) {
         lastTick = ts;
         let next = (currentFrame + 1) % TOTAL_FRAMES;
         if (frames[next]?.complete) {
+          if (currentFrame === TOTAL_FRAMES - 1 && !Auth.isLoggedIn() && !loginPromptShown) {
+            isPlaying = false;
+            toggleBtn.textContent = '▶ Play';
+            liveLabel.textContent = '✓ LOOKBOOK COMPLETE';
+            showLoginPromptModal();
+            return;
+          }
           currentFrame = next;
           drawFrame(currentFrame);
         }
