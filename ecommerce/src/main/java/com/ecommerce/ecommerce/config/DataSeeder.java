@@ -45,6 +45,7 @@ public class DataSeeder implements CommandLineRunner {
         seedKidsIfMissing();
         seedExtraSectionProductsIfMissing();
         seedLifestyleAndOccasionSections();
+        migrateBrandNamesToShopeva();
     }
 
     private void seedUsers() {
@@ -495,6 +496,16 @@ public class DataSeeder implements CommandLineRunner {
                 "Vulcanized rubber-sole high-top sneakers built for everyday street style.",
                 "2199.00", 20, Gender.UNISEX, shoesCat, 32, "UK 5,UK 6,UK 7,UK 8,UK 9", "Off-White,Jet Black", "14oz Organic Canvas",
                 "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&w=900&q=80");
+    }
+
+    private void migrateBrandNamesToShopeva() {
+        List<Product> all = productRepository.findAll();
+        for (Product p : all) {
+            if (p.getBrand() != null && p.getBrand().startsWith("SLIKK")) {
+                p.setBrand(p.getBrand().replace("SLIKK", "SHOPEVA"));
+                productRepository.save(p);
+            }
+        }
     }
 
     private void seedIfAbsent(

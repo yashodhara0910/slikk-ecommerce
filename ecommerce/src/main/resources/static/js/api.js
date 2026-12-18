@@ -163,8 +163,8 @@ export function renderFooter() {
       <div class="container">
         <div class="footer-grid">
           <div>
-            <a href="/index.html" class="brand-logo" style="margin-bottom:12px;" aria-label="SHOPEVA Home">
-              <img src="/images/shopeva-logo.png" alt="SHOPEVA" style="height:34px;width:auto;object-fit:contain;filter:brightness(0) invert(1);" />
+            <a href="/index.html" class="brand-logo" style="background:#fff;padding:6px 12px;border-radius:10px;display:inline-flex;margin-bottom:12px;" aria-label="shopeva.com Home">
+              <img src="/images/shopeva-logo.png" alt="shopeva.com" style="height:30px;width:auto;object-fit:contain;" />
             </a>
             <p style="color:rgba(255,255,255,0.68);font-size:0.9rem;max-width:300px;">
               Contemporary streetwear, sculpted essentials, and rapid fashion drops engineered for everyday expression.
