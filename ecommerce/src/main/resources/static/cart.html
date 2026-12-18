@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shopping Bag — SLIKK</title>
+  <title>Shopping Bag — shopeva.com</title>
   <link rel="stylesheet" href="/css/slikk.css" />
 </head>
 <body>
@@ -19,7 +19,7 @@
   <div id="footer-host"></div>
 
   <script type="module">
-    import { Auth, apiFetch, renderNavbar, renderFooter, formatINR, showToast, escapeHtml } from '/js/api.js';
+    import { Auth, apiFetch, renderNavbar, renderFooter, formatINR, getEstimatedShippingDates, showToast, escapeHtml } from '/js/api.js';
 
     await renderNavbar();
     renderFooter();
@@ -57,12 +57,12 @@
           <div class="panel" id="cart-items-panel">
             ${cart.items.map(item => `
               <div class="cart-item">
-                <a href="/product.html?slug=${encodeURIComponent(item.productSlug)}">
+                <a href="/product.html?slug=${encodeURIComponent(item.productSlug)}" target="_blank" rel="noopener noreferrer">
                   <img src="${escapeHtml(item.imageUrl || 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=400&q=80')}" alt="${escapeHtml(item.productName)}" />
                 </a>
                 <div>
                   <span class="product-brand">${escapeHtml(item.brand)}</span>
-                  <a href="/product.html?slug=${encodeURIComponent(item.productSlug)}" class="product-title" style="display:block;margin:2px 0 6px;">${escapeHtml(item.productName)}</a>
+                  <a href="/product.html?slug=${encodeURIComponent(item.productSlug)}" target="_blank" rel="noopener noreferrer" class="product-title" style="display:block;margin:2px 0 6px;">${escapeHtml(item.productName)}</a>
                   <p style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;">
                     Size: <strong>${escapeHtml(item.size)}</strong> • Color: <strong>${escapeHtml(item.color)}</strong>
                   </p>
@@ -85,12 +85,26 @@
 
           <aside class="panel">
             <h3 style="font-family:var(--font-display);margin-bottom:16px;">Order Summary</h3>
+            <div class="promo-row">
+              <input type="text" id="cart-promo-input" placeholder="Promo code (e.g. SAVE10)" />
+              <button type="button" id="cart-apply-promo" class="btn btn-outline btn-sm">Apply</button>
+            </div>
+            <div class="promo-chips">
+              <button type="button" class="promo-chip" data-cart-code="SAVE10">SAVE10 (10% Off)</button>
+              <button type="button" class="promo-chip" data-cart-code="DROP200">DROP200 (₹200 Off ₹999+)</button>
+              <button type="button" class="promo-chip" data-cart-code="FREESHIP">FREESHIP</button>
+            </div>
             <div class="summary-row"><span>Bag Subtotal</span><span>${formatINR(cart.subtotal)}</span></div>
             <div class="summary-row" style="color:var(--success);"><span>Discount Savings</span><span>-${formatINR(cart.discountTotal)}</span></div>
-            <div class="summary-row"><span>Express Shipping</span><span>${cart.shippingFee === 0 ? 'FREE' : formatINR(cart.shippingFee)}</span></div>
-            <div class="summary-row summary-total"><span>Total</span><span>${formatINR(cart.totalAmount)}</span></div>
-            <p style="font-size:0.8rem;color:var(--muted);margin:12px 0 18px;">
-              ${cart.shippingFee === 0 ? '✓ You unlocked FREE express shipping!' : 'Add items worth ₹1,499+ for FREE shipping.'}
+            <div class="summary-row" id="cart-promo-row" style="display:none;color:var(--success);"><span>Promo Discount</span><span id="cart-promo-val">-₹0</span></div>
+            <div class="summary-row"><span>Express Shipping</span><span id="cart-ship-val">${Number(cart.shippingFee) === 0 ? 'FREE' : formatINR(cart.shippingFee)}</span></div>
+            <div class="summary-row summary-total"><span>Total</span><span id="cart-total-val">${formatINR(cart.totalAmount)}</span></div>
+            <div class="shipping-date-banner">
+              <div>📦 <strong>Ships On:</strong> <span id="cart-ship-date">${escapeHtml(getEstimatedShippingDates(Number(cart.shippingFee) === 0).shippingDate)}</span></div>
+              <div>🚚 <strong>Est. Delivery:</strong> <span id="cart-deliv-date">${escapeHtml(getEstimatedShippingDates(Number(cart.shippingFee) === 0).deliveryDate)}</span></div>
+            </div>
+            <p style="font-size:0.8rem;color:var(--muted);margin:10px 0 16px;">
+              ${Number(cart.shippingFee) === 0 ? '✓ You unlocked FREE express shipping!' : 'Add items worth ₹1,499+ for FREE shipping.'}
             </p>
             <a href="/checkout.html" class="btn btn-accent" style="width:100%;">Proceed to Checkout →</a>
           </aside>
@@ -110,6 +124,57 @@
             showToast('Item removed from bag');
             loadCart();
           } catch (err) { showToast(err.message, true); }
+        });
+      });
+
+      function applyCartPromo(raw) {
+        const code = (raw || '').trim().toUpperCase();
+        const discountedSubtotal = Math.max(0, Number(cart.subtotal || 0) - Number(cart.discountTotal || 0));
+        let shippingFee = Number(cart.shippingFee || 0);
+        let promoDiscount = 0;
+
+        if (!code) {
+          sessionStorage.removeItem('shopeva_promo');
+        } else if (code === 'SAVE10' || code === 'SLIKK10') {
+          promoDiscount = Math.round(discountedSubtotal * 0.10 * 100) / 100;
+          sessionStorage.setItem('shopeva_promo', code);
+          showToast(`Promo ${code} applied!`);
+        } else if (code === 'DROP200') {
+          if (discountedSubtotal < 999) { showToast('DROP200 requires ₹999+ order', true); return; }
+          promoDiscount = Math.min(200, discountedSubtotal);
+          sessionStorage.setItem('shopeva_promo', code);
+          showToast('Promo DROP200 applied!');
+        } else if (code === 'FREESHIP') {
+          shippingFee = 0;
+          sessionStorage.setItem('shopeva_promo', code);
+          showToast('Promo FREESHIP applied!');
+        } else {
+          showToast('Invalid promo code. Try SAVE10, DROP200, or FREESHIP', true);
+          return;
+        }
+
+        const total = Math.max(0, discountedSubtotal - promoDiscount) + shippingFee;
+        const dates = getEstimatedShippingDates(shippingFee === 0);
+        document.getElementById('cart-promo-row').style.display = promoDiscount > 0 ? 'flex' : 'none';
+        document.getElementById('cart-promo-val').textContent = `-${formatINR(promoDiscount)}`;
+        document.getElementById('cart-ship-val').textContent = shippingFee === 0 ? 'FREE' : formatINR(shippingFee);
+        document.getElementById('cart-total-val').textContent = formatINR(total);
+        document.getElementById('cart-ship-date').textContent = dates.shippingDate;
+        document.getElementById('cart-deliv-date').textContent = dates.deliveryDate;
+      }
+
+      const savedPromo = sessionStorage.getItem('shopeva_promo');
+      if (savedPromo) {
+        document.getElementById('cart-promo-input').value = savedPromo;
+        applyCartPromo(savedPromo);
+      }
+      document.getElementById('cart-apply-promo').addEventListener('click', () => {
+        applyCartPromo(document.getElementById('cart-promo-input').value);
+      });
+      root.querySelectorAll('[data-cart-code]').forEach(chip => {
+        chip.addEventListener('click', () => {
+          document.getElementById('cart-promo-input').value = chip.dataset.cartCode;
+          applyCartPromo(chip.dataset.cartCode);
         });
       });
     }

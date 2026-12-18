@@ -4,6 +4,7 @@ import com.ecommerce.ecommerce.entity.enums.OrderStatus;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,8 +23,8 @@ public class Order {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "address_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "address_id")
     private Address shippingAddress;
 
     @Column(name = "shipping_address_snapshot", nullable = false, columnDefinition = "TEXT")
@@ -38,8 +39,20 @@ public class Order {
     @Column(name = "shipping_fee", nullable = false, precision = 10, scale = 2)
     private BigDecimal shippingFee = BigDecimal.ZERO;
 
+    @Column(name = "promo_code", length = 30)
+    private String promoCode;
+
+    @Column(name = "promo_discount", nullable = false, precision = 10, scale = 2)
+    private BigDecimal promoDiscount = BigDecimal.ZERO;
+
     @Column(name = "total_amount", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalAmount;
+
+    @Column(name = "estimated_shipping_date")
+    private LocalDate estimatedShippingDate;
+
+    @Column(name = "estimated_delivery_date")
+    private LocalDate estimatedDeliveryDate;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -85,8 +98,16 @@ public class Order {
     public void setDiscountTotal(BigDecimal discountTotal) { this.discountTotal = discountTotal; }
     public BigDecimal getShippingFee() { return shippingFee; }
     public void setShippingFee(BigDecimal shippingFee) { this.shippingFee = shippingFee; }
+    public String getPromoCode() { return promoCode; }
+    public void setPromoCode(String promoCode) { this.promoCode = promoCode; }
+    public BigDecimal getPromoDiscount() { return promoDiscount; }
+    public void setPromoDiscount(BigDecimal promoDiscount) { this.promoDiscount = promoDiscount; }
     public BigDecimal getTotalAmount() { return totalAmount; }
     public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
+    public LocalDate getEstimatedShippingDate() { return estimatedShippingDate; }
+    public void setEstimatedShippingDate(LocalDate estimatedShippingDate) { this.estimatedShippingDate = estimatedShippingDate; }
+    public LocalDate getEstimatedDeliveryDate() { return estimatedDeliveryDate; }
+    public void setEstimatedDeliveryDate(LocalDate estimatedDeliveryDate) { this.estimatedDeliveryDate = estimatedDeliveryDate; }
     public OrderStatus getStatus() { return status; }
     public void setStatus(OrderStatus status) { this.status = status; }
     public Instant getCreatedAt() { return createdAt; }

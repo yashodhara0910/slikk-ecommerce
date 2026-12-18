@@ -3,32 +3,52 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SLIKK — Modern Streetwear & Fashion</title>
+  <title>shopeva.com — Modern Streetwear & Fashion</title>
   <link rel="stylesheet" href="/css/slikk.css?v=2" />
 </head>
 <body>
   <!-- Slikk Opening Intro -->
   <div class="slikk-intro" id="slikk-intro" aria-hidden="true">
-    <div class="slikk-intro-logo">SLIKK<span class="slikk-intro-dot"></span></div>
+    <div class="slikk-intro-logo">shopeva.com<span class="slikk-intro-dot"></span></div>
     <div class="slikk-intro-sub">NEW WAVE FASHION</div>
   </div>
 
   <div id="navbar-host"></div>
 
   <main class="container">
-    <!-- Hero Banner -->
-    <section class="hero">
-      <div class="hero-content">
-        <span class="hero-tag">DROP 04 • WINTER / STREET</span>
-        <h1>ELEVATED STREETWEAR. ZERO COMPROMISE.</h1>
-        <p>Heavyweight boxy tees, sculpted co-ords, tactical cargos, and bias-cut silhouettes crafted for the new wave.</p>
+    <!-- Kinetic White-Studio Hero (193 Floating-Cloth Frames) -->
+    <section class="kinetic-hero">
+      <div class="kinetic-hero-copy">
+        <span class="hero-tag" style="align-self:flex-start;">DROP 04 • DRESSED IN MOTION</span>
+        <h1>FLOATING FITS.<br/>ZERO GRAVITY.</h1>
+        <p>Experience <strong>shopeva.com</strong> — drag across the stage or watch our 8-second kinetic lookbook assemble Men, Kids &amp; Women drops in mid-air.</p>
         <div class="hero-actions">
+          <a href="/shop.html?gender=MEN" class="btn btn-primary">Shop Men</a>
           <a href="/shop.html?gender=WOMEN" class="btn btn-accent">Shop Women</a>
-          <a href="/shop.html?gender=MEN" class="btn btn-outline" style="color:#fff;border-color:#fff;">Shop Men</a>
+          <a href="/shop.html?gender=KIDS" class="btn btn-outline">Shop Kids</a>
+        </div>
+        <div style="margin-top:18px;font-size:0.78rem;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap;">
+          <span>⚡ Move cursor / swipe on stage to scrub</span>
+          <span>•</span>
+          <span>193 HD Studio Frames</span>
         </div>
       </div>
-      <div class="hero-media">
-        <img src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1100&q=85" alt="Slikk Fashion Editorial" />
+
+      <div class="kinetic-stage" id="kinetic-stage">
+        <div class="kinetic-hud-top">
+          <span class="kinetic-pill" id="kinetic-live-label">● LIVE LOOKBOOK</span>
+          <button type="button" class="kinetic-pill" id="kinetic-toggle-btn">⏸ Pause</button>
+        </div>
+        <canvas id="hero-frame-canvas" width="1280" height="720" aria-label="Floating clothes fashion lookbook"></canvas>
+        <div class="kinetic-chapters" id="kinetic-chapters">
+          <button type="button" class="chapter-btn active" data-frame="0">01 • Men</button>
+          <button type="button" class="chapter-btn" data-frame="55">02 • Kids</button>
+          <button type="button" class="chapter-btn" data-frame="110">03 • Women</button>
+          <button type="button" class="chapter-btn" data-frame="155">04 • All 6 Finale</button>
+        </div>
+        <div class="kinetic-progress-track">
+          <div class="kinetic-progress-fill" id="kinetic-progress-fill"></div>
+        </div>
       </div>
     </section>
 
@@ -45,6 +65,38 @@
         <span>EASY 7-DAY RETURNS <b>•</b></span>
       </div>
     </div>
+
+    <!-- Offers & Deals Section -->
+    <section class="reveal-up" style="background:linear-gradient(135deg,#0a0a0b 0%,#1f2937 100%);color:#fff;border-radius:var(--radius-lg);padding:26px 28px;margin-bottom:34px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:18px;">
+        <div>
+          <span class="hero-tag" style="margin-bottom:8px;">FESTIVE & DROP OFFERS</span>
+          <h2 style="font-family:var(--font-display);font-size:1.65rem;color:#fff;">Offers &amp; Discounts</h2>
+          <p style="color:rgba(255,255,255,0.72);font-size:0.9rem;">Click any promo code to copy and apply at Cart or Checkout</p>
+        </div>
+        <a href="/shop.html?sort=discount" class="btn btn-accent btn-sm">Shop All Deals →</a>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
+        <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);border-radius:12px;padding:16px;">
+          <div style="font-size:0.75rem;color:var(--lime);font-weight:700;letter-spacing:0.06em;">FLAT 10% OFF</div>
+          <div style="font-family:var(--font-display);font-size:1.25rem;margin:4px 0;">Use Code: <strong>SAVE10</strong></div>
+          <p style="font-size:0.8rem;color:rgba(255,255,255,0.7);margin-bottom:10px;">Instant 10% extra off on all Men, Women &amp; Kids drops.</p>
+          <button type="button" class="btn btn-sm btn-outline copy-promo-btn" data-copy-code="SAVE10" style="color:#fff;border-color:rgba(255,255,255,0.35);">Copy SAVE10</button>
+        </div>
+        <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);border-radius:12px;padding:16px;">
+          <div style="font-size:0.75rem;color:var(--lime);font-weight:700;letter-spacing:0.06em;">FESTIVE DEAL</div>
+          <div style="font-family:var(--font-display);font-size:1.25rem;margin:4px 0;">Use Code: <strong>DROP200</strong></div>
+          <p style="font-size:0.8rem;color:rgba(255,255,255,0.7);margin-bottom:10px;">Flat ₹200 off on orders ₹999 or above.</p>
+          <button type="button" class="btn btn-sm btn-outline copy-promo-btn" data-copy-code="DROP200" style="color:#fff;border-color:rgba(255,255,255,0.35);">Copy DROP200</button>
+        </div>
+        <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);border-radius:12px;padding:16px;">
+          <div style="font-size:0.75rem;color:var(--lime);font-weight:700;letter-spacing:0.06em;">ZERO DELIVERY FEE</div>
+          <div style="font-family:var(--font-display);font-size:1.25rem;margin:4px 0;">Use Code: <strong>FREESHIP</strong></div>
+          <p style="font-size:0.8rem;color:rgba(255,255,255,0.7);margin-bottom:10px;">Free express shipping on any order value.</p>
+          <button type="button" class="btn btn-sm btn-outline copy-promo-btn" data-copy-code="FREESHIP" style="color:#fff;border-color:rgba(255,255,255,0.35);">Copy FREESHIP</button>
+        </div>
+      </div>
+    </section>
 
     <!-- Dual Promo Split -->
     <section class="split-grid reveal-up">
@@ -66,47 +118,177 @@
       </a>
     </section>
 
+    <!-- Quick Section Jump Strip -->
+    <div class="chip-group reveal-up" style="margin-bottom:28px;gap:10px;">
+      <a href="/shop.html?gender=MEN" class="chip">👔 Men</a>
+      <a href="/shop.html?gender=WOMEN" class="chip">👗 Women</a>
+      <a href="/shop.html?gender=KIDS" class="chip">🧸 Kids</a>
+      <a href="/shop.html?category=trip-travel" class="chip">✈️ Trip &amp; Travel</a>
+      <a href="/shop.html?category=festivals-ethnic" class="chip">🪔 Festivals</a>
+      <a href="/shop.html?category=marriage-wedding" class="chip">💍 Marriage</a>
+      <a href="/shop.html?category=accessories" class="chip">👜 Accessories</a>
+      <a href="/shop.html?category=sandals" class="chip">🩴 Sandals</a>
+      <a href="/shop.html?category=shoes" class="chip">👟 Shoes</a>
+    </div>
+
     <!-- Categories -->
     <section class="reveal-up">
       <div class="section-head">
         <div>
           <h2>Shop by Category</h2>
-          <p>Curated silhouettes across Men, Women, and Unisex Studio</p>
+          <p>Curated silhouettes across Men, Women, Kids, and Unisex Studio</p>
         </div>
         <a href="/shop.html" class="section-link">View All →</a>
       </div>
       <div id="home-categories" class="category-strip"></div>
     </section>
 
+    <!-- New Arrivals -->
+    <section class="reveal-up">
+      <div class="section-head">
+        <div>
+          <h2>New Arrivals</h2>
+          <p>Freshly dropped styles added this season</p>
+        </div>
+        <a href="/shop.html?sort=newest" class="section-link">See All New →</a>
+      </div>
+      <div id="new-arrivals-grid" class="product-grid"></div>
+    </section>
+
+    <!-- Men's Section -->
+    <section class="reveal-up">
+      <div class="section-head">
+        <div>
+          <h2>Men's Collection</h2>
+          <p>Oversized tees, utility overshirts, cargos &amp; jackets</p>
+        </div>
+        <a href="/shop.html?gender=MEN" class="section-link">Shop Men →</a>
+      </div>
+      <div id="men-grid" class="product-grid"></div>
+    </section>
+
+    <!-- Women's Section -->
+    <section class="reveal-up">
+      <div class="section-head">
+        <div>
+          <h2>Women's Collection</h2>
+          <p>Ribbed cardigans, dresses, tops &amp; wide-leg denim</p>
+        </div>
+        <a href="/shop.html?gender=WOMEN" class="section-link">Shop Women →</a>
+      </div>
+      <div id="women-grid" class="product-grid"></div>
+    </section>
+
+    <!-- Kids' Section -->
+    <section class="reveal-up">
+      <div class="section-head">
+        <div>
+          <h2>Kids' Corner</h2>
+          <p>Play-ready cotton tees, cozy hoodies, denim &amp; backpacks</p>
+        </div>
+        <a href="/shop.html?gender=KIDS" class="section-link">Shop Kids →</a>
+      </div>
+      <div id="kids-grid" class="product-grid"></div>
+    </section>
+
+    <!-- Trip & Travel Section -->
+    <section class="reveal-up">
+      <div class="section-head">
+        <div>
+          <h2>Trip &amp; Travel Essentials</h2>
+          <p>Packable windbreakers, resort shirts, duffels &amp; cargo shorts</p>
+        </div>
+        <a href="/shop.html?category=trip-travel" class="section-link">Shop Trip →</a>
+      </div>
+      <div id="trip-grid" class="product-grid"></div>
+    </section>
+
+    <!-- Festivals Section -->
+    <section class="reveal-up">
+      <div class="section-head">
+        <div>
+          <h2>Festivals Edit</h2>
+          <p>Vibrant kurtas, mirror-work tunics, Nehru jackets &amp; kids festive sets</p>
+        </div>
+        <a href="/shop.html?category=festivals-ethnic" class="section-link">Shop Festivals →</a>
+      </div>
+      <div id="festivals-grid" class="product-grid"></div>
+    </section>
+
+    <!-- Marriage & Wedding Section -->
+    <section class="reveal-up">
+      <div class="section-head">
+        <div>
+          <h2>Marriage &amp; Wedding Collection</h2>
+          <p>Royal sherwanis, sequined lehengas, velvet tuxedos &amp; organza sarees</p>
+        </div>
+        <a href="/shop.html?category=marriage-wedding" class="section-link">Shop Wedding →</a>
+      </div>
+      <div id="marriage-grid" class="product-grid"></div>
+    </section>
+
+    <!-- Accessories Section -->
+    <section class="reveal-up">
+      <div class="section-head">
+        <div>
+          <h2>Accessories</h2>
+          <p>Crossbody bags, UV400 sunglasses, caps &amp; minimalist watches</p>
+        </div>
+        <a href="/shop.html?category=accessories" class="section-link">Shop Accessories →</a>
+      </div>
+      <div id="accessories-grid" class="product-grid"></div>
+    </section>
+
+    <!-- Sandals Section -->
+    <section class="reveal-up">
+      <div class="section-head">
+        <div>
+          <h2>Sandals &amp; Slides</h2>
+          <p>Cloud foam slides, leather sandals, block heels &amp; kids sandals</p>
+        </div>
+        <a href="/shop.html?category=sandals" class="section-link">Shop Sandals →</a>
+      </div>
+      <div id="sandals-grid" class="product-grid"></div>
+    </section>
+
+    <!-- Shoes Section -->
+    <section class="reveal-up">
+      <div class="section-head">
+        <div>
+          <h2>Shoes &amp; Sneakers</h2>
+          <p>Chunky retro sneakers, knit runners, Chelsea boots &amp; high-tops</p>
+        </div>
+        <a href="/shop.html?category=shoes" class="section-link">Shop Shoes →</a>
+      </div>
+      <div id="shoes-grid" class="product-grid"></div>
+    </section>
+
     <!-- Featured Drops -->
     <section class="reveal-up">
       <div class="section-head">
         <div>
-          <h2>Featured Drops</h2>
+          <h2>Best Offers &amp; Deals</h2>
           <p>Editor-picked essentials with up to 30% launch offers</p>
         </div>
-        <a href="/shop.html" class="section-link">Shop All →</a>
+        <a href="/shop.html?sort=discount" class="section-link">All Deals →</a>
       </div>
       <div id="featured-grid" class="product-grid"></div>
-    </section>
-
-    <!-- Trending Now -->
-    <section class="reveal-up">
-      <div class="section-head">
-        <div>
-          <h2>Trending Now</h2>
-          <p>Most wishlisted styles this week</p>
-        </div>
-        <a href="/shop.html?sort=discount" class="section-link">Biggest Deals →</a>
-      </div>
-      <div id="trending-grid" class="product-grid"></div>
     </section>
   </main>
 
   <div id="footer-host"></div>
 
   <script type="module">
-    import { apiFetch, renderNavbar, renderFooter, renderProductCard, bindWishlistButtons, fetchWishlistedIds, escapeHtml } from '/js/api.js';
+    import { apiFetch, renderNavbar, renderFooter, renderProductCard, bindWishlistButtons, fetchWishlistedIds, showToast, escapeHtml } from '/js/api.js';
+
+    document.querySelectorAll('.copy-promo-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const code = btn.dataset.copyCode;
+        sessionStorage.setItem('shopeva_promo', code);
+        navigator.clipboard?.writeText(code).catch(() => {});
+        showToast(`Promo code ${code} copied & ready for checkout!`);
+      });
+    });
 
     // Slikk Opening Animation
     const intro = document.getElementById('slikk-intro');
@@ -115,6 +297,129 @@
       document.body.classList.add('intro-ready');
       setTimeout(() => intro?.remove(), 700);
     }, 1150);
+
+    // Kinetic 193-Frame Canvas Engine
+    const TOTAL_FRAMES = 193;
+    const canvas = document.getElementById('hero-frame-canvas');
+    const ctx = canvas.getContext('2d');
+    const stage = document.getElementById('kinetic-stage');
+    const progressFill = document.getElementById('kinetic-progress-fill');
+    const toggleBtn = document.getElementById('kinetic-toggle-btn');
+    const liveLabel = document.getElementById('kinetic-live-label');
+    const chapterBtns = Array.from(document.querySelectorAll('.chapter-btn'));
+
+    const frames = new Array(TOTAL_FRAMES);
+    let currentFrame = 0;
+    let isPlaying = true;
+    let lastTick = 0;
+    const FPS = 24;
+
+    function frameUrl(idx) {
+      return `/images/hero-frames/ezgif-frame-${String(idx + 1).padStart(3, '0')}.jpg`;
+    }
+
+    function drawFrame(idx) {
+      const img = frames[idx];
+      if (!img || !img.complete || !img.naturalWidth) return;
+      if (canvas.width !== img.naturalWidth || canvas.height !== img.naturalHeight) {
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      progressFill.style.width = `${((idx + 1) / TOTAL_FRAMES) * 100}%`;
+      let activeIdx = 0;
+      if (idx >= 155) activeIdx = 3;
+      else if (idx >= 110) activeIdx = 2;
+      else if (idx >= 55) activeIdx = 1;
+      chapterBtns.forEach((b, i) => b.classList.toggle('active', i === activeIdx));
+    }
+
+    // Priority preload: draw frame 0 immediately, then batch-load remaining frames
+    function loadFrame(idx) {
+      if (frames[idx]) return;
+      const img = new Image();
+      img.src = frameUrl(idx);
+      img.onload = () => {
+        if (idx === currentFrame) drawFrame(idx);
+      };
+      frames[idx] = img;
+    }
+
+    loadFrame(0);
+    for (let i = 1; i < 30; i++) loadFrame(i);
+    setTimeout(() => {
+      for (let i = 30; i < TOTAL_FRAMES; i++) loadFrame(i);
+    }, 150);
+
+    function animate(ts) {
+      if (isPlaying && ts - lastTick >= 1000 / FPS) {
+        lastTick = ts;
+        let next = (currentFrame + 1) % TOTAL_FRAMES;
+        if (frames[next]?.complete) {
+          currentFrame = next;
+          drawFrame(currentFrame);
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      isPlaying = !isPlaying;
+      toggleBtn.textContent = isPlaying ? '⏸ Pause' : '▶ Play';
+      liveLabel.textContent = isPlaying ? '● LIVE LOOKBOOK' : '❚❚ PAUSED';
+    });
+
+    chapterBtns.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const target = Number(btn.dataset.frame);
+        loadFrame(target);
+        currentFrame = target;
+        drawFrame(currentFrame);
+      });
+    });
+
+    // Interactive horizontal scrub on mouse drag or touch swipe
+    let scrubbing = false;
+    function scrubFromClientX(clientX) {
+      const rect = stage.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const idx = Math.min(TOTAL_FRAMES - 1, Math.floor(pct * TOTAL_FRAMES));
+      loadFrame(idx);
+      currentFrame = idx;
+      drawFrame(currentFrame);
+    }
+
+    stage.addEventListener('mousedown', (e) => {
+      if (e.target.closest('button')) return;
+      scrubbing = true;
+      isPlaying = false;
+      toggleBtn.textContent = '▶ Play';
+      liveLabel.textContent = '↔ SCRUBBING';
+      scrubFromClientX(e.clientX);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (scrubbing) scrubFromClientX(e.clientX);
+    });
+    window.addEventListener('mouseup', () => { scrubbing = false; });
+
+    stage.addEventListener('touchstart', (e) => {
+      if (e.target.closest('button')) return;
+      scrubbing = true;
+      isPlaying = false;
+      toggleBtn.textContent = '▶ Play';
+      liveLabel.textContent = '↔ SCRUBBING';
+      if (e.touches[0]) scrubFromClientX(e.touches[0].clientX);
+    }, { passive: true });
+    stage.addEventListener('touchmove', (e) => {
+      if (scrubbing && e.touches[0]) scrubFromClientX(e.touches[0].clientX);
+    }, { passive: true });
+    stage.addEventListener('touchend', () => { scrubbing = false; });
 
     // Smooth Scroll Reveal
     const observer = new IntersectionObserver((entries) => {
@@ -130,31 +435,55 @@
     await renderNavbar();
     renderFooter();
 
-    const [categories, featured, trending, wishIds] = await Promise.all([
+    const [
+      categories, newest, menPage, womenPage, kidsPage,
+      tripPage, festivalsPage, marriagePage, accPage, sandalsPage, shoesPage,
+      dealsPage, wishIds
+    ] = await Promise.all([
       apiFetch('/categories'),
-      apiFetch('/products/featured'),
-      apiFetch('/products/trending'),
+      apiFetch('/products?sort=newest&size=4'),
+      apiFetch('/products?gender=MEN&size=4'),
+      apiFetch('/products?gender=WOMEN&size=4'),
+      apiFetch('/products?gender=KIDS&size=4'),
+      apiFetch('/products?category=trip-travel&size=4'),
+      apiFetch('/products?category=festivals-ethnic&size=4'),
+      apiFetch('/products?category=marriage-wedding&size=4'),
+      apiFetch('/products?category=accessories&size=4'),
+      apiFetch('/products?category=sandals&size=4'),
+      apiFetch('/products?category=shoes&size=4'),
+      apiFetch('/products?sort=discount&size=4'),
       fetchWishlistedIds()
     ]);
 
     const catHost = document.getElementById('home-categories');
     catHost.innerHTML = categories.map(c => `
       <a href="/shop.html?category=${encodeURIComponent(c.slug)}" class="cat-card">
-        <img src="${escapeHtml(c.imageUrl || 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=600&q=80')}" alt="${escapeHtml(c.name)}" />
+        <img src="${escapeHtml(c.imageUrl || 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=600&q=80')}" alt="${escapeHtml(c.name)}" />
         <div class="cat-card-info">
           <h4>${escapeHtml(c.name)}</h4>
-          <span>${escapeHtml(c.gender)} • ${c.productCount} styles</span>
+          <span>${c.productCount} styles • ${escapeHtml(c.gender)}</span>
         </div>
       </a>
     `).join('');
 
-    const featHost = document.getElementById('featured-grid');
-    featHost.innerHTML = featured.map(p => renderProductCard(p, wishIds)).join('');
-    bindWishlistButtons(featHost);
+    const fillGrid = (id, items) => {
+      const host = document.getElementById(id);
+      if (!host) return;
+      host.innerHTML = (items || []).slice(0, 4).map(p => renderProductCard(p, wishIds)).join('');
+      bindWishlistButtons(host);
+    };
 
-    const trendHost = document.getElementById('trending-grid');
-    trendHost.innerHTML = trending.map(p => renderProductCard(p, wishIds)).join('');
-    bindWishlistButtons(trendHost);
+    fillGrid('new-arrivals-grid', newest.content);
+    fillGrid('men-grid', menPage.content);
+    fillGrid('women-grid', womenPage.content);
+    fillGrid('kids-grid', kidsPage.content);
+    fillGrid('trip-grid', tripPage.content);
+    fillGrid('festivals-grid', festivalsPage.content);
+    fillGrid('marriage-grid', marriagePage.content);
+    fillGrid('accessories-grid', accPage.content);
+    fillGrid('sandals-grid', sandalsPage.content);
+    fillGrid('shoes-grid', shoesPage.content);
+    fillGrid('featured-grid', dealsPage.content);
   </script>
 </body>
 </html>

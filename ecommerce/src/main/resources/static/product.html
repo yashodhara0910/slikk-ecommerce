@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Product Details — SLIKK</title>
+  <title>Product Details — shopeva.com</title>
   <link rel="stylesheet" href="/css/slikk.css" />
 </head>
 <body>
@@ -13,10 +13,11 @@
     <p style="padding:48px 0;color:var(--muted);">Loading product...</p>
   </main>
 
+  <div id="size-modal-host"></div>
   <div id="footer-host"></div>
 
   <script type="module">
-    import { Auth, apiFetch, renderNavbar, renderFooter, formatINR, showToast, escapeHtml, fetchWishlistedIds } from '/js/api.js';
+    import { Auth, apiFetch, renderNavbar, renderFooter, formatINR, getEstimatedShippingDates, showToast, escapeHtml, fetchWishlistedIds } from '/js/api.js';
 
     await renderNavbar();
     renderFooter();
@@ -39,7 +40,7 @@
     }
 
     function renderPdp(p, isWishlisted) {
-      document.title = `${p.name} — SLIKK`;
+      document.title = `${p.name} — shopeva.com`;
       const imgs = (p.images && p.images.length) ? p.images.map(i => i.imageUrl) : [p.primaryImageUrl || 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80'];
       let selectedSize = p.sizes[0] || 'M';
       let selectedColor = p.colors[0] || 'Black';
@@ -56,7 +57,21 @@
             <div class="pdp-thumbs" id="pdp-thumbs">
               ${imgs.map((url, idx) => `<img src="${escapeHtml(url)}" class="${idx === 0 ? 'active' : ''}" data-img="${escapeHtml(url)}" alt="Thumb" />`).join('')}
             </div>
-            <img id="pdp-main-img" class="pdp-main-img" src="${escapeHtml(imgs[0])}" alt="${escapeHtml(p.name)}" />
+            <div class="pdp-viewer-wrap">
+              <div class="pdp-stage" id="pdp-stage">
+                <img id="pdp-main-img" class="pdp-main-img" src="${escapeHtml(imgs[0])}" alt="${escapeHtml(p.name)}" draggable="false" />
+                <div class="pdp-loupe" id="pdp-loupe"></div>
+                <span class="pdp-angle-badge" id="pdp-angle-badge">🔍 Hover / Touch to Zoom</span>
+              </div>
+              <div class="pdp-viewer-bar">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" id="mode-zoom-btn" class="btn btn-sm btn-primary">🔍 Loupe Zoom</button>
+                  <button type="button" id="mode-3d-btn" class="btn btn-sm btn-outline">🔄 3D / 360° Rotate</button>
+                  <button type="button" id="spin-3d-btn" class="btn btn-sm btn-outline" style="display:none;">▶ Auto-Spin</button>
+                </div>
+                <button type="button" id="reset-view-btn" class="btn btn-sm btn-outline" style="display:none;">Reset 0°</button>
+              </div>
+            </div>
           </div>
           <div>
             <span class="product-brand">${escapeHtml(p.brand)} • ${escapeHtml(p.categoryName)}</span>
@@ -71,7 +86,10 @@
             <p style="color:var(--muted);margin-bottom:22px;">${escapeHtml(p.description || '')}</p>
 
             <div>
-              <strong>Select Size</strong>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>Select Size</strong>
+                <button type="button" id="open-size-guide" class="btn btn-outline btn-sm" style="padding:4px 10px;font-size:0.78rem;">📏 Size Guide & Fit</button>
+              </div>
               <div class="option-pills" id="size-pills">
                 ${p.sizes.map((s, idx) => `<button type="button" class="option-pill ${idx === 0 ? 'selected' : ''}" data-size="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}
               </div>
@@ -107,14 +125,179 @@
             <div class="panel" style="background:var(--surface);">
               <p style="font-size:0.86rem;"><strong>Fabric & Care:</strong> ${escapeHtml(p.material || 'Premium Cotton Blend')}</p>
               <p style="font-size:0.86rem;margin-top:6px;"><strong>Delivery:</strong> Free express shipping on orders over ₹1,499. Easy 7-day returns.</p>
+              <div class="shipping-date-banner" style="margin-top:10px;margin-bottom:0;">
+                <div>📦 <strong>Ships On:</strong> ${escapeHtml(getEstimatedShippingDates(Number(p.effectivePrice) >= 1499).shippingDate)}</div>
+                <div>🚚 <strong>Est. Delivery:</strong> ${escapeHtml(getEstimatedShippingDates(Number(p.effectivePrice) >= 1499).deliveryDate)}</div>
+              </div>
             </div>
           </div>
         </section>
       `;
 
+      const stage = document.getElementById('pdp-stage');
+      const mainImg = document.getElementById('pdp-main-img');
+      const loupe = document.getElementById('pdp-loupe');
+      const angleBadge = document.getElementById('pdp-angle-badge');
+      const zoomBtn = document.getElementById('mode-zoom-btn');
+      const rotBtn = document.getElementById('mode-3d-btn');
+      const spinBtn = document.getElementById('spin-3d-btn');
+      const resetBtn = document.getElementById('reset-view-btn');
+
+      let viewerMode = 'zoom'; // 'zoom' | '3d'
+      let rotY = 0;
+      let rotX = 0;
+      let isDragging = false;
+      let startX = 0;
+      let startY = 0;
+      let spinTimer = null;
+
+      function update3dTransform() {
+        mainImg.style.transform = `rotateY(${rotY}deg) rotateX(${rotX}deg)`;
+        const norm = ((Math.round(rotY) % 360) + 360) % 360;
+        angleBadge.textContent = `🔄 3D View: ${norm}° (Drag or swipe)`;
+        if (imgs.length > 1) {
+          const imgIdx = Math.floor((norm / 360) * imgs.length) % imgs.length;
+          if (mainImg.src !== imgs[imgIdx] && !mainImg.src.endsWith(imgs[imgIdx])) {
+            mainImg.src = imgs[imgIdx];
+            document.querySelectorAll('#pdp-thumbs img').forEach((t, i) => t.classList.toggle('active', i === imgIdx));
+          }
+        }
+      }
+
+      function setViewerMode(mode) {
+        viewerMode = mode;
+        clearInterval(spinTimer);
+        spinTimer = null;
+        spinBtn.textContent = '▶ Auto-Spin';
+        loupe.style.display = 'none';
+
+        if (mode === '3d') {
+          stage.classList.add('mode-3d');
+          zoomBtn.className = 'btn btn-sm btn-outline';
+          rotBtn.className = 'btn btn-sm btn-primary';
+          spinBtn.style.display = 'inline-flex';
+          resetBtn.style.display = 'inline-flex';
+          update3dTransform();
+        } else {
+          stage.classList.remove('mode-3d');
+          rotY = 0;
+          rotX = 0;
+          mainImg.style.transform = 'none';
+          zoomBtn.className = 'btn btn-sm btn-primary';
+          rotBtn.className = 'btn btn-sm btn-outline';
+          spinBtn.style.display = 'none';
+          resetBtn.style.display = 'none';
+          angleBadge.textContent = '🔍 Hover / Touch to Zoom';
+        }
+      }
+
+      zoomBtn.addEventListener('click', () => setViewerMode('zoom'));
+      rotBtn.addEventListener('click', () => setViewerMode('3d'));
+      resetBtn.addEventListener('click', () => {
+        clearInterval(spinTimer);
+        spinTimer = null;
+        spinBtn.textContent = '▶ Auto-Spin';
+        rotY = 0;
+        rotX = 0;
+        update3dTransform();
+      });
+      spinBtn.addEventListener('click', () => {
+        if (spinTimer) {
+          clearInterval(spinTimer);
+          spinTimer = null;
+          spinBtn.textContent = '▶ Auto-Spin';
+        } else {
+          spinBtn.textContent = '⏸ Pause';
+          spinTimer = setInterval(() => {
+            rotY += 3;
+            update3dTransform();
+          }, 30);
+        }
+      });
+
+      function showLoupeAt(clientX, clientY) {
+        if (viewerMode !== 'zoom') return;
+        const rect = mainImg.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        if (x < 0 || y < 0 || x > rect.width || y > rect.height) {
+          loupe.style.display = 'none';
+          return;
+        }
+        const zoomFactor = 2.4;
+        const bgX = -(x * zoomFactor - 77.5);
+        const bgY = -(y * zoomFactor - 77.5);
+        loupe.style.display = 'block';
+        loupe.style.left = `${x}px`;
+        loupe.style.top = `${y}px`;
+        loupe.style.backgroundImage = `url("${mainImg.src}")`;
+        loupe.style.backgroundSize = `${rect.width * zoomFactor}px ${rect.height * zoomFactor}px`;
+        loupe.style.backgroundPosition = `${bgX}px ${bgY}px`;
+      }
+
+      stage.addEventListener('mousemove', (e) => {
+        if (viewerMode === 'zoom') {
+          showLoupeAt(e.clientX, e.clientY);
+        } else if (isDragging) {
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          startX = e.clientX;
+          startY = e.clientY;
+          rotY += dx * 0.7;
+          rotX = Math.max(-22, Math.min(22, rotX - dy * 0.35));
+          update3dTransform();
+        }
+      });
+
+      stage.addEventListener('mousedown', (e) => {
+        if (viewerMode !== '3d') return;
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        clearInterval(spinTimer);
+        spinTimer = null;
+        spinBtn.textContent = '▶ Auto-Spin';
+      });
+      window.addEventListener('mouseup', () => { isDragging = false; });
+      stage.addEventListener('mouseleave', () => { loupe.style.display = 'none'; });
+
+      stage.addEventListener('touchstart', (e) => {
+        const touch = e.touches[0];
+        if (!touch) return;
+        if (viewerMode === 'zoom') {
+          showLoupeAt(touch.clientX, touch.clientY);
+        } else {
+          isDragging = true;
+          startX = touch.clientX;
+          startY = touch.clientY;
+        }
+      }, { passive: true });
+
+      stage.addEventListener('touchmove', (e) => {
+        const touch = e.touches[0];
+        if (!touch) return;
+        if (viewerMode === 'zoom') {
+          showLoupeAt(touch.clientX, touch.clientY);
+        } else if (isDragging) {
+          const dx = touch.clientX - startX;
+          const dy = touch.clientY - startY;
+          startX = touch.clientX;
+          startY = touch.clientY;
+          rotY += dx * 0.75;
+          rotX = Math.max(-22, Math.min(22, rotX - dy * 0.35));
+          update3dTransform();
+        }
+      }, { passive: true });
+
+      stage.addEventListener('touchend', () => {
+        isDragging = false;
+        loupe.style.display = 'none';
+      });
+
       document.querySelectorAll('#pdp-thumbs img').forEach(img => {
         img.addEventListener('click', () => {
-          document.getElementById('pdp-main-img').src = img.dataset.img;
+          mainImg.src = img.dataset.img;
           document.querySelectorAll('#pdp-thumbs img').forEach(i => i.classList.remove('active'));
           img.classList.add('active');
         });
@@ -160,6 +343,47 @@
         } catch (err) {
           showToast(err.message, true);
         }
+      });
+
+      document.getElementById('open-size-guide').addEventListener('click', () => {
+        const host = document.getElementById('size-modal-host');
+        let unit = 'in';
+        const rows = [
+          ['S', 38, 27, 17.5],
+          ['M', 40, 28, 18.5],
+          ['L', 42, 29, 19.5],
+          ['XL', 44, 30, 20.5],
+          ['XXL', 46, 31, 21.5]
+        ];
+        function renderSizeModal() {
+          const factor = unit === 'cm' ? 2.54 : 1;
+          const fmt = (v) => (v * factor).toFixed(unit === 'cm' ? 0 : 1);
+          host.innerHTML = `
+            <div class="slikk-modal-backdrop" id="size-backdrop">
+              <div class="slikk-modal">
+                <button class="slikk-modal-close" id="close-size-modal">✕</button>
+                <span class="hero-tag" style="margin-bottom:8px;">FIT ASSISTANT</span>
+                <h3 style="font-family:var(--font-display);font-size:1.35rem;margin-bottom:4px;">Size Guide — ${escapeHtml(p.name)}</h3>
+                <p style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;">Relaxed streetwear cut. Size up for an oversized boxy drape.</p>
+                <div style="display:flex;gap:8px;margin-bottom:8px;">
+                  <button type="button" class="btn btn-sm ${unit === 'in' ? 'btn-primary' : 'btn-outline'}" id="unit-in">Inches</button>
+                  <button type="button" class="btn btn-sm ${unit === 'cm' ? 'btn-primary' : 'btn-outline'}" id="unit-cm">CM</button>
+                </div>
+                <table class="size-guide-table">
+                  <thead><tr><th>Size</th><th>Chest (${unit})</th><th>Length (${unit})</th><th>Shoulder (${unit})</th></tr></thead>
+                  <tbody>
+                    ${rows.map(([sz, ch, len, sh]) => `<tr><td><strong>${sz}</strong></td><td>${fmt(ch)}</td><td>${fmt(len)}</td><td>${fmt(sh)}</td></tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+          document.getElementById('close-size-modal').addEventListener('click', () => { host.innerHTML = ''; });
+          document.getElementById('size-backdrop').addEventListener('click', (e) => { if (e.target.id === 'size-backdrop') host.innerHTML = ''; });
+          document.getElementById('unit-in').addEventListener('click', () => { unit = 'in'; renderSizeModal(); });
+          document.getElementById('unit-cm').addEventListener('click', () => { unit = 'cm'; renderSizeModal(); });
+        }
+        renderSizeModal();
       });
 
       document.getElementById('wish-btn').addEventListener('click', async () => {

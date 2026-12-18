@@ -100,7 +100,9 @@ class EcommerceFlowTests {
         String orderBody = """
                 {
                   "addressId": %d,
-                  "paymentMethod": "UPI"
+                  "paymentMethod": "UPI",
+                  "promoCode": "SLIKK10",
+                  "transactionId": "SLK-UPI-TEST1234"
                 }
                 """.formatted(addressId);
         MvcResult orderRes = mockMvc.perform(post("/api/orders")
@@ -111,7 +113,16 @@ class EcommerceFlowTests {
                 .andReturn();
         JsonNode orderJson = mapper.readTree(orderRes.getResponse().getContentAsString());
         assertThat(orderJson.get("orderNumber").asText()).startsWith("SLK-");
+        assertThat(orderJson.get("estimatedShippingDate").asText()).isNotBlank();
+        assertThat(orderJson.get("estimatedDeliveryDate").asText()).isNotBlank();
+        assertThat(orderJson.get("promoCode").asText()).isEqualTo("SLIKK10");
+        assertThat(orderJson.get("payment").get("transactionId").asText()).isEqualTo("SLK-UPI-TEST1234");
         long orderId = orderJson.get("id").asLong();
+
+        // Deleting address after order is placed should succeed cleanly
+        mockMvc.perform(delete("/api/addresses/" + addressId)
+                        .header("Authorization", "Bearer " + customerToken))
+                .andExpect(status().isNoContent());
 
         // 6. Admin logs in, views summary, and updates order status
         String adminLogin = """

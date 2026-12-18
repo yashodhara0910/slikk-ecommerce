@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Console — SLIKK</title>
+  <title>Admin Console — shopeva.com</title>
   <link rel="stylesheet" href="/css/slikk.css?v=3" />
 </head>
 <body>
   <div class="admin-shell">
     <aside class="admin-sidebar">
       <div class="admin-brand">
-        SLIKK<span class="brand-dot"></span>
+        shopeva.com<span class="brand-dot"></span>
         <span class="admin-badge">ADMIN</span>
       </div>
 
@@ -52,6 +52,7 @@
               <select id="prod-gender" required>
                 <option value="MEN">MEN</option>
                 <option value="WOMEN">WOMEN</option>
+                <option value="KIDS">KIDS</option>
                 <option value="UNISEX">UNISEX</option>
               </select>
             </div>
@@ -94,7 +95,7 @@
         <form id="category-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end;background:var(--surface);padding:16px;border-radius:12px;margin-bottom:18px;">
           <div class="form-group" style="margin:0;"><label>Name</label><input id="cat-name" required /></div>
           <div class="form-group" style="margin:0;"><label>Gender</label>
-            <select id="cat-gender"><option value="MEN">MEN</option><option value="WOMEN">WOMEN</option><option value="UNISEX">UNISEX</option></select>
+            <select id="cat-gender"><option value="MEN">MEN</option><option value="WOMEN">WOMEN</option><option value="KIDS">KIDS</option><option value="UNISEX">UNISEX</option></select>
           </div>
           <div class="form-group" style="margin:0;"><label>Image URL</label><input id="cat-img" placeholder="https://..." /></div>
           <button type="submit" class="btn btn-primary btn-sm">Add Category</button>
@@ -115,7 +116,7 @@
   </div>
 
   <script type="module">
-    import { Auth, apiFetch, formatINR, showToast, escapeHtml } from '/js/api.js';
+    import { Auth, apiFetch, formatINR, formatExactDate, showToast, escapeHtml } from '/js/api.js';
 
     if (!Auth.isLoggedIn() || !Auth.isAdmin()) {
       showToast('Admin access required', true);
@@ -237,13 +238,14 @@
     function renderOrdersTable(orders) {
       const tbl = document.getElementById('orders-table');
       tbl.innerHTML = `
-        <thead><tr><th>Order #</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
+        <thead><tr><th>Order #</th><th>Customer</th><th>Total</th><th>Shipping & Delivery</th><th>Payment</th><th>Status</th></tr></thead>
         <tbody>
           ${orders.map(o => `
             <tr>
               <td><strong>${escapeHtml(o.orderNumber)}</strong><br/><span style="font-size:0.76rem;color:var(--muted);">${new Date(o.createdAt).toLocaleDateString('en-IN')}</span></td>
               <td>${escapeHtml(o.customerName)}<br/><span style="font-size:0.76rem;color:var(--muted);">${escapeHtml(o.customerEmail)}</span></td>
-              <td><strong>${formatINR(o.totalAmount)}</strong></td>
+              <td><strong>${formatINR(o.totalAmount)}</strong>${o.promoCode ? `<br/><span style="font-size:0.74rem;color:var(--success);">${escapeHtml(o.promoCode)}</span>` : ''}</td>
+              <td style="font-size:0.78rem;">Ships: <strong>${formatExactDate(o.estimatedShippingDate)}</strong><br/>ETA: ${formatExactDate(o.estimatedDeliveryDate)}</td>
               <td>${o.payment ? `${o.payment.paymentMethod} (${o.payment.paymentStatus})` : '-'}</td>
               <td>
                 <select class="select-input" data-order-status="${o.id}" style="padding:6px 10px;font-size:0.82rem;">

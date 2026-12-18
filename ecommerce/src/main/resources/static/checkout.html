@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Checkout — SLIKK</title>
+  <title>Checkout — shopeva.com</title>
   <link rel="stylesheet" href="/css/slikk.css" />
 </head>
 <body>
@@ -11,27 +11,51 @@
 
   <main class="container" style="padding-top:28px;">
     <h1 style="font-family:var(--font-display);font-size:2rem;margin-bottom:6px;">Checkout</h1>
-    <p style="color:var(--muted);margin-bottom:20px;">Select your delivery address and payment method</p>
+    <p style="color:var(--muted);margin-bottom:20px;">Select your delivery address, apply promo codes, and complete payment</p>
     <div id="checkout-root"></div>
   </main>
 
+  <div id="modal-host"></div>
   <div id="footer-host"></div>
 
   <script type="module">
-    import { Auth, apiFetch, renderNavbar, renderFooter, formatINR, showToast, escapeHtml } from '/js/api.js';
+    import { Auth, apiFetch, renderNavbar, renderFooter, formatINR, formatExactDate, getEstimatedShippingDates, showToast, escapeHtml } from '/js/api.js';
+    import { generateQrSvg } from '/js/qr.js';
 
     await renderNavbar();
     renderFooter();
 
     const root = document.getElementById('checkout-root');
+    const modalHost = document.getElementById('modal-host');
+
     if (!Auth.isLoggedIn()) {
       window.location.href = '/login.html';
     } else {
       initCheckout();
     }
 
+    function generateRandomTxnRef(prefix = 'SLK-PAY') {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      const arr = new Uint32Array(8);
+      crypto.getRandomValues(arr);
+      for (let i = 0; i < 8; i++) out += chars[arr[i] % chars.length];
+      return `${prefix}-${out}`;
+    }
+
     async function initCheckout() {
-      const [cart, addresses] = await Promise.all([apiFetch('/cart'), apiFetch('/addresses')]);
+      let cart, addresses;
+      try {
+        [cart, addresses] = await Promise.all([apiFetch('/cart'), apiFetch('/addresses')]);
+      } catch (err) {
+        if (!Auth.isLoggedIn()) {
+          window.location.href = '/login.html';
+          return;
+        }
+        root.innerHTML = `<div class="panel" style="padding:32px;color:var(--danger);">${escapeHtml(err.message)}</div>`;
+        return;
+      }
+
       if (!cart.items.length) {
         root.innerHTML = `<div class="panel" style="text-align:center;padding:48px;"><h3>Your bag is empty</h3><a href="/shop.html" class="btn btn-primary" style="margin-top:14px;">Shop Now</a></div>`;
         return;
@@ -39,6 +63,45 @@
 
       let selectedAddressId = addresses[0]?.id || null;
       let selectedPayment = 'UPI';
+      let appliedPromo = sessionStorage.getItem('shopeva_promo') || null;
+
+      function computeTotals() {
+        const subtotal = Number(cart.subtotal || 0);
+        const itemDiscount = Number(cart.discountTotal || 0);
+        const discountedSubtotal = Math.max(0, subtotal - itemDiscount);
+        let shippingFee = Number(cart.shippingFee || 0);
+        let promoDiscount = 0;
+
+        if (appliedPromo === 'SLIKK10' || appliedPromo === 'SAVE10') {
+          promoDiscount = Math.round(discountedSubtotal * 0.10 * 100) / 100;
+        } else if (appliedPromo === 'DROP200') {
+          if (discountedSubtotal >= 999) {
+            promoDiscount = Math.min(200, discountedSubtotal);
+          }
+        } else if (appliedPromo === 'FREESHIP') {
+          shippingFee = 0;
+        }
+
+        const totalAmount = Math.max(0, discountedSubtotal - promoDiscount) + shippingFee;
+        const dates = getEstimatedShippingDates(shippingFee === 0);
+        return { subtotal, itemDiscount, shippingFee, promoDiscount, totalAmount, dates };
+      }
+
+      function renderSummary() {
+        const t = computeTotals();
+        document.getElementById('sum-promo-row').style.display = t.promoDiscount > 0 ? 'flex' : 'none';
+        document.getElementById('sum-promo-val').textContent = `-${formatINR(t.promoDiscount)}`;
+        document.getElementById('sum-ship-val').textContent = t.shippingFee === 0 ? 'FREE' : formatINR(t.shippingFee);
+        document.getElementById('sum-total-val').textContent = formatINR(t.totalAmount);
+        document.getElementById('ship-date-text').textContent = t.dates.shippingDate;
+        document.getElementById('deliv-date-text').textContent = t.dates.deliveryDate;
+        const btn = document.getElementById('place-order-btn');
+        btn.textContent = selectedPayment === 'COD'
+          ? `Place COD Order (${formatINR(t.totalAmount)})`
+          : `Pay Online & Order (${formatINR(t.totalAmount)})`;
+      }
+
+      const initial = computeTotals();
 
       root.innerHTML = `
         <div class="two-col-layout">
@@ -59,7 +122,7 @@
                       </div>
                     </div>
                   </label>
-                `).join('') : '<p style="color:var(--muted);font-size:0.9rem;">No saved addresses yet. Add one below.</p>'}
+                `).join('') : '<p style="color:var(--muted);font-size:0.9rem;">No saved addresses yet. Add one below to continue.</p>'}
               </div>
 
               <form id="new-addr-form" style="display:${addresses.length ? 'none' : 'block'};margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
@@ -81,9 +144,9 @@
               <h3 style="font-family:var(--font-display);margin-bottom:14px;">2. Payment Method</h3>
               <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;" id="pay-methods">
                 ${[
-                  ['UPI', 'UPI (GPay / PhonePe)'],
-                  ['CARD', 'Credit / Debit Card'],
-                  ['NET_BANKING', 'Net Banking'],
+                  ['UPI', 'UPI / Instant QR Pay'],
+                  ['CARD', 'Credit / Debit Card (QR / Online)'],
+                  ['NET_BANKING', 'Net Banking (QR / Online)'],
                   ['COD', 'Cash on Delivery']
                 ].map(([val, label]) => `
                   <label style="display:flex;align-items:center;gap:10px;padding:12px;border:1.5px solid var(--border);border-radius:10px;cursor:pointer;">
@@ -92,12 +155,15 @@
                   </label>
                 `).join('')}
               </div>
+              <p style="font-size:0.82rem;color:var(--muted);margin-top:10px;">
+                Online payments generate a unique dynamic QR code and ask for your final order confirmation.
+              </p>
             </div>
           </div>
 
           <aside class="panel">
             <h3 style="font-family:var(--font-display);margin-bottom:14px;">Order Summary (${cart.totalItems} items)</h3>
-            <div style="max-height:220px;overflow-y:auto;margin-bottom:14px;">
+            <div style="max-height:200px;overflow-y:auto;margin-bottom:14px;">
               ${cart.items.map(i => `
                 <div style="display:flex;justify-content:space-between;font-size:0.86rem;padding:6px 0;border-bottom:1px solid var(--border);">
                   <span>${escapeHtml(i.productName)} (${escapeHtml(i.size)}) × ${i.quantity}</span>
@@ -105,11 +171,31 @@
                 </div>
               `).join('')}
             </div>
-            <div class="summary-row"><span>Subtotal</span><span>${formatINR(cart.subtotal)}</span></div>
-            <div class="summary-row" style="color:var(--success);"><span>Discount</span><span>-${formatINR(cart.discountTotal)}</span></div>
-            <div class="summary-row"><span>Shipping</span><span>${cart.shippingFee === 0 ? 'FREE' : formatINR(cart.shippingFee)}</span></div>
-            <div class="summary-row summary-total"><span>Total Payable</span><span>${formatINR(cart.totalAmount)}</span></div>
-            <button type="button" id="place-order-btn" class="btn btn-accent" style="width:100%;margin-top:16px;">Place Order</button>
+
+            <div class="promo-row">
+              <input type="text" id="promo-input" placeholder="Promo code (e.g. SAVE10)" value="${escapeHtml(appliedPromo || '')}" />
+              <button type="button" id="apply-promo-btn" class="btn btn-outline btn-sm">Apply</button>
+            </div>
+            <div class="promo-chips">
+              <button type="button" class="promo-chip" data-code="SAVE10">SAVE10 (10% Off)</button>
+              <button type="button" class="promo-chip" data-code="DROP200">DROP200 (₹200 Off ₹999+)</button>
+              <button type="button" class="promo-chip" data-code="FREESHIP">FREESHIP</button>
+            </div>
+
+            <div class="summary-row"><span>Subtotal</span><span>${formatINR(initial.subtotal)}</span></div>
+            <div class="summary-row" style="color:var(--success);"><span>Item Discount</span><span>-${formatINR(initial.itemDiscount)}</span></div>
+            <div class="summary-row" id="sum-promo-row" style="display:none;color:var(--success);"><span>Promo Discount</span><span id="sum-promo-val">-₹0</span></div>
+            <div class="summary-row"><span>Shipping</span><span id="sum-ship-val">${initial.shippingFee === 0 ? 'FREE' : formatINR(initial.shippingFee)}</span></div>
+            <div class="summary-row summary-total"><span>Total Payable</span><span id="sum-total-val">${formatINR(initial.totalAmount)}</span></div>
+
+            <div class="shipping-date-banner">
+              <div>📦 <strong>Exact Shipping Date:</strong> <span id="ship-date-text">${escapeHtml(initial.dates.shippingDate)}</span></div>
+              <div>🚚 <strong>Estimated Delivery:</strong> <span id="deliv-date-text">${escapeHtml(initial.dates.deliveryDate)}</span></div>
+            </div>
+
+            <button type="button" id="place-order-btn" class="btn btn-accent" style="width:100%;margin-top:8px;">
+              Pay Online & Order (${formatINR(initial.totalAmount)})
+            </button>
           </aside>
         </div>
       `;
@@ -122,8 +208,51 @@
       document.querySelectorAll('input[name="addressId"]').forEach(r => {
         r.addEventListener('change', () => { selectedAddressId = Number(r.value); });
       });
+
       document.querySelectorAll('input[name="paymentMethod"]').forEach(r => {
-        r.addEventListener('change', () => { selectedPayment = r.value; });
+        r.addEventListener('change', () => {
+          selectedPayment = r.value;
+          renderSummary();
+        });
+      });
+
+      function applyPromoCode(rawCode) {
+        const code = (rawCode || '').trim().toUpperCase();
+        if (!code) {
+          appliedPromo = null;
+          renderSummary();
+          return;
+        }
+        const discountedSubtotal = Math.max(0, Number(cart.subtotal || 0) - Number(cart.discountTotal || 0));
+        if (code === 'SAVE10' || code === 'SLIKK10' || code === 'FREESHIP') {
+          appliedPromo = code;
+          sessionStorage.setItem('shopeva_promo', code);
+          showToast(`Promo ${code} applied!`);
+          renderSummary();
+        } else if (code === 'DROP200') {
+          if (discountedSubtotal < 999) {
+            showToast('DROP200 requires a minimum order of ₹999', true);
+            return;
+          }
+          appliedPromo = code;
+          sessionStorage.setItem('shopeva_promo', code);
+          showToast('Promo DROP200 (₹200 off) applied!');
+          renderSummary();
+        } else {
+          showToast('Invalid promo code. Try SAVE10, DROP200, or FREESHIP', true);
+        }
+      }
+
+      if (appliedPromo) renderSummary();
+
+      document.getElementById('apply-promo-btn').addEventListener('click', () => {
+        applyPromoCode(document.getElementById('promo-input').value);
+      });
+      document.querySelectorAll('.promo-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          document.getElementById('promo-input').value = chip.dataset.code;
+          applyPromoCode(chip.dataset.code);
+        });
       });
 
       document.getElementById('new-addr-form').addEventListener('submit', async (e) => {
@@ -148,33 +277,187 @@
         } catch (err) { showToast(err.message, true); }
       });
 
-      document.getElementById('place-order-btn').addEventListener('click', async () => {
-        if (!selectedAddressId) {
-          showToast('Please add and select a delivery address', true);
-          return;
-        }
+      async function submitOrder(transactionId = null) {
         try {
           const order = await apiFetch('/orders', {
             method: 'POST',
-            body: JSON.stringify({ addressId: selectedAddressId, paymentMethod: selectedPayment })
+            body: JSON.stringify({
+              addressId: selectedAddressId,
+              paymentMethod: selectedPayment,
+              promoCode: appliedPromo,
+              transactionId
+            })
           });
+          modalHost.innerHTML = '';
+          sessionStorage.removeItem('shopeva_promo');
           const badge = document.getElementById('nav-cart-count');
           if (badge) badge.textContent = '0';
+
           root.innerHTML = `
-            <div class="panel" style="text-align:center;padding:56px;max-width:620px;margin:20px auto;">
+            <div class="panel" style="text-align:center;padding:48px 36px;max-width:640px;margin:20px auto;">
               <span class="hero-tag" style="margin-bottom:14px;">ORDER CONFIRMED</span>
-              <h2 style="font-family:var(--font-display);font-size:2rem;margin-bottom:8px;">Thank you for shopping with SLIKK!</h2>
-              <p style="color:var(--muted);margin-bottom:18px;">Order <strong>${escapeHtml(order.orderNumber)}</strong> has been placed for <strong>${formatINR(order.totalAmount)}</strong>.</p>
+              <h2 style="font-family:var(--font-display);font-size:2rem;margin-bottom:8px;">Thank you for shopping with shopeva.com!</h2>
+              <p style="color:var(--muted);margin-bottom:18px;">
+                Order <strong>${escapeHtml(order.orderNumber)}</strong> has been placed for <strong>${formatINR(order.totalAmount)}</strong>.
+              </p>
+
+              <div class="shipping-date-banner" style="text-align:left;max-width:440px;margin:0 auto 18px;">
+                <div>📦 <strong>Exact Shipping Date:</strong> ${formatExactDate(order.estimatedShippingDate)}</div>
+                <div>🚚 <strong>Estimated Delivery Date:</strong> ${formatExactDate(order.estimatedDeliveryDate)}</div>
+                ${order.payment ? `<div>💳 <strong>Payment:</strong> ${escapeHtml(order.payment.paymentMethod)} (${escapeHtml(order.payment.paymentStatus)}) • Ref: <code>${escapeHtml(order.payment.transactionId)}</code></div>` : ''}
+              </div>
+
               <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-                <a href="/profile.html" class="btn btn-primary">View Order History</a>
+                <a href="/invoice.html?id=${order.id}" target="_blank" rel="noopener noreferrer" class="btn btn-accent">🖨️ Print / Download Invoice</a>
+                <a href="/profile.html" class="btn btn-primary">Track Order & History</a>
                 <a href="/shop.html" class="btn btn-outline">Continue Shopping</a>
               </div>
             </div>
           `;
-        } catch (err) { showToast(err.message, true); }
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      }
+
+      function openOnlinePaymentModal() {
+        const t = computeTotals();
+        let txnRef = generateRandomTxnRef('SLK-UPI');
+        let timerSeconds = 300;
+        let timerHandle = null;
+
+        function buildUpiUri(ref) {
+          return `upi://pay?pa=shopeva.studio@okicici&pn=SHOPEVA%20Studio&am=${t.totalAmount.toFixed(2)}&tr=${encodeURIComponent(ref)}&cu=INR`;
+        }
+
+        modalHost.innerHTML = `
+          <div class="slikk-modal-backdrop" id="pay-modal-backdrop">
+            <div class="slikk-modal" role="dialog" aria-modal="true">
+              <button class="slikk-modal-close" id="close-pay-modal" title="Close">✕</button>
+              <span class="hero-tag" style="margin-bottom:8px;">ONLINE PAYMENT • ${escapeHtml(selectedPayment)}</span>
+              <h3 style="font-family:var(--font-display);font-size:1.4rem;margin-bottom:4px;">Scan QR Code to Pay</h3>
+              <p style="font-size:0.86rem;color:var(--muted);">
+                Scan this dynamic QR code with any UPI app (GPay, PhonePe, Paytm, BHIM), then confirm your order below.
+              </p>
+
+              <div class="qr-payment-box">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <span style="font-weight:700;font-size:0.9rem;">Amount: ${formatINR(t.totalAmount)}</span>
+                  <span class="qr-timer-pill">⏱ <span id="qr-countdown">05:00</span></span>
+                </div>
+                <div class="qr-frame" id="qr-svg-host">${generateQrSvg(buildUpiUri(txnRef), 200)}</div>
+                <div style="font-size:0.8rem;color:var(--muted);margin-top:6px;">
+                  Transaction Ref: <strong id="qr-txn-ref">${escapeHtml(txnRef)}</strong>
+                </div>
+                <button type="button" id="regen-qr-btn" class="btn btn-outline btn-sm" style="margin-top:10px;">
+                  🔄 Generate New Random QR
+                </button>
+              </div>
+
+              <div class="shipping-date-banner">
+                <div>📦 <strong>Ships On:</strong> ${escapeHtml(t.dates.shippingDate)}</div>
+                <div>🚚 <strong>Expected Delivery:</strong> ${escapeHtml(t.dates.deliveryDate)}</div>
+              </div>
+
+              <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px;font-size:0.84rem;">
+                <strong>Order Confirmation Check:</strong> Have you completed the payment of <strong>${formatINR(t.totalAmount)}</strong> and would you like to place this order now?
+              </div>
+
+              <div style="display:flex;gap:10px;">
+                <button type="button" id="confirm-paid-order-btn" class="btn btn-accent" style="flex:1;">
+                  ✓ Confirm Payment & Place Order
+                </button>
+                <button type="button" id="cancel-pay-modal-btn" class="btn btn-outline">Cancel</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const closeModal = () => {
+          clearInterval(timerHandle);
+          modalHost.innerHTML = '';
+        };
+
+        timerHandle = setInterval(() => {
+          timerSeconds--;
+          const el = document.getElementById('qr-countdown');
+          if (!el) { clearInterval(timerHandle); return; }
+          if (timerSeconds <= 0) {
+            txnRef = generateRandomTxnRef('SLK-UPI');
+            timerSeconds = 300;
+            document.getElementById('qr-txn-ref').textContent = txnRef;
+            document.getElementById('qr-svg-host').innerHTML = generateQrSvg(buildUpiUri(txnRef), 200);
+          }
+          const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+          const s = String(timerSeconds % 60).padStart(2, '0');
+          el.textContent = `${m}:${s}`;
+        }, 1000);
+
+        document.getElementById('close-pay-modal').addEventListener('click', closeModal);
+        document.getElementById('cancel-pay-modal-btn').addEventListener('click', closeModal);
+        document.getElementById('regen-qr-btn').addEventListener('click', () => {
+          txnRef = generateRandomTxnRef('SLK-UPI');
+          timerSeconds = 300;
+          document.getElementById('qr-txn-ref').textContent = txnRef;
+          document.getElementById('qr-svg-host').innerHTML = generateQrSvg(buildUpiUri(txnRef), 200);
+          showToast('Generated a fresh random QR code!');
+        });
+
+        document.getElementById('confirm-paid-order-btn').addEventListener('click', async () => {
+          const btn = document.getElementById('confirm-paid-order-btn');
+          btn.disabled = true;
+          btn.textContent = 'Placing Order...';
+          clearInterval(timerHandle);
+          await submitOrder(txnRef);
+        });
+      }
+
+      function openCodConfirmModal() {
+        const t = computeTotals();
+        modalHost.innerHTML = `
+          <div class="slikk-modal-backdrop">
+            <div class="slikk-modal" role="dialog" aria-modal="true">
+              <button class="slikk-modal-close" id="close-cod-modal" title="Close">✕</button>
+              <span class="hero-tag" style="margin-bottom:8px;">CASH ON DELIVERY</span>
+              <h3 style="font-family:var(--font-display);font-size:1.35rem;margin-bottom:6px;">Confirm Your Order?</h3>
+              <p style="font-size:0.88rem;color:var(--muted);margin-bottom:12px;">
+                You will pay <strong>${formatINR(t.totalAmount)}</strong> in cash or UPI upon delivery.
+              </p>
+              <div class="shipping-date-banner">
+                <div>📦 <strong>Exact Shipping Date:</strong> ${escapeHtml(t.dates.shippingDate)}</div>
+                <div>🚚 <strong>Estimated Delivery:</strong> ${escapeHtml(t.dates.deliveryDate)}</div>
+              </div>
+              <div style="display:flex;gap:10px;margin-top:16px;">
+                <button type="button" id="confirm-cod-btn" class="btn btn-accent" style="flex:1;">Confirm & Place Order</button>
+                <button type="button" id="cancel-cod-btn" class="btn btn-outline">Cancel</button>
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById('close-cod-modal').addEventListener('click', () => { modalHost.innerHTML = ''; });
+        document.getElementById('cancel-cod-btn').addEventListener('click', () => { modalHost.innerHTML = ''; });
+        document.getElementById('confirm-cod-btn').addEventListener('click', async () => {
+          const btn = document.getElementById('confirm-cod-btn');
+          btn.disabled = true;
+          btn.textContent = 'Placing Order...';
+          await submitOrder(null);
+        });
+      }
+
+      document.getElementById('place-order-btn').addEventListener('click', () => {
+        if (!selectedAddressId) {
+          showToast('Please save and select a delivery address first', true);
+          const form = document.getElementById('new-addr-form');
+          form.style.display = 'block';
+          form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+        if (selectedPayment === 'COD') {
+          openCodConfirmModal();
+        } else {
+          openOnlinePaymentModal();
+        }
       });
     }
   </script>
 </body>
 </html>
-

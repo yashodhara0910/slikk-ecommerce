@@ -1,17 +1,19 @@
-# SLIKK — Modern Clothing E-Commerce Management System
+# shopeva.com — Modern Fashion & Lifestyle E-Commerce Platform
 
-A full-stack clothing e-commerce platform inspired by **SLIKK**, built with **Java 27**, **Spring Boot 4.0.10**, **Spring Security (JWT)**, **Spring Data JPA**, **MySQL 8.0**, and a responsive **HTML5 / CSS3 / Vanilla ES6+** storefront and **Admin Console**.
+A full-stack clothing & lifestyle e-commerce platform for **shopeva.com**, built with **Java 27**, **Spring Boot 4.0.10**, **Spring Security (JWT)**, **Spring Data JPA**, **MySQL 8.0**, and an interactive **HTML5 / CSS3 / Vanilla ES6+** storefront and **Admin Console**.
 
 ---
 
 ## Key Features
 
 ### Customer Storefront
-- **Modern Editorial UI:** Slikk-inspired opening intro animation, marquee ticker, Men/Women promo splits, and responsive mobile-first design.
-- **Catalog & Discovery:** Filter by Men / Women / Unisex, category chips, live search, and sorting (Newest, Price Low–High, Price High–Low, Biggest Discount).
-- **Product Details:** Multi-image gallery, interactive size & color selection pills, live stock indicator, discount pricing, and fabric/care info.
-- **Shopping Bag & Wishlist:** Persistent MySQL-backed cart with quantity management, free shipping threshold calculation, and one-click wishlist toggling.
-- **Checkout & Orders:** Saved shipping addresses, payment method selection (`UPI`, `CARD`, `NET_BANKING`, `COD`), atomic stock deduction, order history, and order cancellation (with stock restoration).
+- **Kinetic 193-Frame Studio Hero:** Seamless pure-white HTML5 `<canvas>` lookbook with 24fps auto-play, interactive drag/swipe frame scrubbing, and chapter jump pills (`Men`, `Kids`, `Women`, `All 6 Finale`).
+- **Lifestyle & Occasion Collections:** Dedicated sections and filters for **Men**, **Women**, **Kids**, **Trip & Travel**, **Festivals**, **Marriage & Wedding**, **Accessories**, **Sandals**, **Shoes**, **New Arrivals**, and **Offers & Deals**.
+- **Product Details (Opens in New Tab):** Multi-image gallery, interactive **3D / 360° Rotate** viewer, **localized hover/touch loupe zoom**, **Size Guide & Fit Assistant** modal, live stock indicator, and exact shipping/delivery dates.
+- **Shopping Bag, Promo Codes & Wishlist:** Persistent MySQL-backed cart, live promo code engine (`SAVE10`, `SLIKK10`, `DROP200`, `FREESHIP`), and one-click wishlist toggling.
+- **Dynamic QR Online Payment & Exact Shipping Dates:** Online payments (`UPI`, `CARD`, `NET_BANKING`) generate a unique scannable UPI QR code with random transaction reference, countdown timer, and order confirmation prompt, alongside exact shipping and delivery dates.
+- **Printable GST Tax Invoice (`/invoice.html`):** Standard printable/PDF-ready invoice with 12% GST (`CGST 6%` + `SGST 6%`) breakdown, discount summary, and itemized table.
+- **Live Order Tracking:** 5-step visual order progress stepper (`Placed` → `Confirmed` → `Packed` → `Shipped` → `Delivered`) in `profile.html`.
 
 ### Admin Console (`/admin.html`)
 - **Dedicated Dark-Sidebar Dashboard:** Distinct from the customer storefront with KPI cards (Revenue, Orders, Active Products, Low Stock Alerts, Categories, Users).
@@ -72,3 +74,4 @@ Open **http://localhost:8080** in your browser.
 | :--- | :--- | :--- |
 | **Admin** | `admin@slikk.in` | `Admin@123` |
 | **Customer** | `riya@slikk.in` | `Customer@123` |
+

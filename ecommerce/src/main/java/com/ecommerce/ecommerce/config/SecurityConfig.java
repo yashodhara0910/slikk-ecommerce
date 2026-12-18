@@ -36,7 +36,7 @@ public class SecurityConfig {
                         // Static frontend assets and uploaded product images
                         .requestMatchers(
                                 "/", "/index.html", "/shop.html", "/product.html", "/cart.html",
-                                "/wishlist.html", "/checkout.html", "/login.html", "/register.html",
+                                "/wishlist.html", "/checkout.html", "/invoice.html", "/login.html", "/register.html",
                                 "/profile.html", "/admin.html",
                                 "/css/**", "/js/**", "/images/**", "/uploads/**", "/favicon.ico"
                         ).permitAll()

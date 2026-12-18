@@ -42,6 +42,9 @@ public class DataSeeder implements CommandLineRunner {
         if (categoryRepository.count() == 0) {
             seedCatalog();
         }
+        seedKidsIfMissing();
+        seedExtraSectionProductsIfMissing();
+        seedLifestyleAndOccasionSections();
     }
 
     private void seedUsers() {
@@ -242,6 +245,267 @@ public class DataSeeder implements CommandLineRunner {
                         "https://images.unsplash.com/photo-1509942774463-acf339cf87d5?auto=format&fit=crop&w=900&q=80"
                 )
         );
+    }
+
+    private void seedKidsIfMissing() {
+        Category kidsWear = categoryRepository.findBySlug("kids-wear")
+                .orElseGet(() -> saveCategory(
+                        "Kids Streetwear & Gear",
+                        "kids-wear",
+                        Gender.KIDS,
+                        "Play-ready tees, cozy hoodies, joggers, and everyday accessories for kids.",
+                        "https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=800&q=80"
+                ));
+
+        if (!productRepository.existsBySlug("junior-cloud-cotton-tee")) {
+            saveProduct(
+                    "Junior Cloud Cotton Tee", "junior-cloud-cotton-tee", "SHOPEVA KIDS",
+                    "Soft breathable 100% organic cotton graphic tee built for all-day play.",
+                    new BigDecimal("799.00"), 20, Gender.KIDS, kidsWear, 35,
+                    "4-5Y,6-7Y,8-9Y,10-12Y", "Sky Blue,Coral Red,Cream", "100% Organic Cotton",
+                    true, true,
+                    List.of(
+                            "https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=900&q=80",
+                            "https://images.unsplash.com/photo-1503919545889-aef636e10ad4?auto=format&fit=crop&w=900&q=80"
+                    )
+            );
+        }
+
+        if (!productRepository.existsBySlug("kids-cozy-fleece-hoodie")) {
+            saveProduct(
+                    "Kids Cozy Fleece Hoodie", "kids-cozy-fleece-hoodie", "SHOPEVA KIDS",
+                    "Warm brushed fleece pullover hoodie with kangaroo pocket and ribbed cuffs.",
+                    new BigDecimal("1499.00"), 15, Gender.KIDS, kidsWear, 28,
+                    "4-5Y,6-7Y,8-9Y,10-12Y", "Mustard,Navy,Heather Grey", "320 GSM Cotton Fleece",
+                    true, false,
+                    List.of(
+                            "https://images.unsplash.com/photo-1519457431-44ccd64a579b?auto=format&fit=crop&w=900&q=80",
+                            "https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=900&q=80"
+                    )
+            );
+        }
+
+        if (!productRepository.existsBySlug("kids-denim-play-overalls")) {
+            saveProduct(
+                    "Kids Denim Play Set", "kids-denim-play-overalls", "SHOPEVA KIDS",
+                    "Durable stretch-denim casual set with adjustable straps and reinforced knees.",
+                    new BigDecimal("1699.00"), 25, Gender.KIDS, kidsWear, 22,
+                    "4-5Y,6-7Y,8-9Y,10-12Y", "Classic Indigo,Washed Blue", "98% Cotton 2% Elastane",
+                    false, true,
+                    List.of(
+                            "https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=900&q=80",
+                            "https://images.unsplash.com/photo-1503919545889-aef636e10ad4?auto=format&fit=crop&w=900&q=80"
+                    )
+            );
+        }
+
+        if (!productRepository.existsBySlug("kids-explorer-mini-backpack")) {
+            saveProduct(
+                    "Kids Explorer Mini Backpack", "kids-explorer-mini-backpack", "SHOPEVA KIDS",
+                    "Lightweight water-resistant school & travel backpack with padded straps.",
+                    new BigDecimal("1199.00"), 10, Gender.KIDS, kidsWear, 30,
+                    "ONE SIZE", "Tangerine,Mint Green,Jet Black", "Water-Resistant Recycled Poly",
+                    false, true,
+                    List.of(
+                            "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=80",
+                            "https://images.unsplash.com/photo-1581605405669-fcdf81165afa?auto=format&fit=crop&w=900&q=80"
+                    )
+            );
+        }
+    }
+
+    private void seedExtraSectionProductsIfMissing() {
+        Category menTees = categoryRepository.findBySlug("oversized-tees-men").orElse(null);
+        Category womenTops = categoryRepository.findBySlug("crop-tops-women").orElse(null);
+        Category unisexHoodies = categoryRepository.findBySlug("streetwear-hoodies-unisex").orElse(null);
+
+        if (menTees != null && !productRepository.existsBySlug("men-utility-overshirt-olive")) {
+            saveProduct(
+                    "Utility Twill Overshirt", "men-utility-overshirt-olive", "SHOPEVA MEN",
+                    "Structured heavyweight cotton-twill overshirt with twin chest pockets.",
+                    new BigDecimal("2199.00"), 20, Gender.MEN, menTees, 24,
+                    "S,M,L,XL", "Olive Drab,Charcoal", "100% Cotton Twill",
+                    true, true,
+                    List.of(
+                            "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=900&q=80",
+                            "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=900&q=80"
+                    )
+            );
+        }
+
+        if (womenTops != null && !productRepository.existsBySlug("women-ribbed-knit-cardigan")) {
+            saveProduct(
+                    "Cropped Ribbed Knit Cardigan", "women-ribbed-knit-cardigan", "SHOPEVA WOMEN",
+                    "Soft-touch fine-ribbed button cardigan tailored for effortless layering.",
+                    new BigDecimal("1899.00"), 25, Gender.WOMEN, womenTops, 26,
+                    "XS,S,M,L", "Buttercream,Espresso,Rose", "Cotton-Modal Knit",
+                    true, true,
+                    List.of(
+                            "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?auto=format&fit=crop&w=900&q=80",
+                            "https://images.unsplash.com/photo-1564257631407-4deb1f99d992?auto=format&fit=crop&w=900&q=80"
+                    )
+            );
+        }
+
+        if (unisexHoodies != null && !productRepository.existsBySlug("unisex-varsity-crewneck")) {
+            saveProduct(
+                    "Varsity Drop Crewneck", "unisex-varsity-crewneck", "SHOPEVA STUDIO",
+                    "Loopback French terry crewneck sweatshirt with tonal chenille chest emblem.",
+                    new BigDecimal("2499.00"), 30, Gender.UNISEX, unisexHoodies, 30,
+                    "XS,S,M,L,XL", "Cobalt,Jet Black,Off-White", "380 GSM French Terry",
+                    true, true,
+                    List.of(
+                            "https://images.unsplash.com/photo-1578768079052-aa76e52ff62e?auto=format&fit=crop&w=900&q=80",
+                            "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=900&q=80"
+                    )
+            );
+        }
+    }
+
+    private void seedLifestyleAndOccasionSections() {
+        Category tripCat = categoryRepository.findBySlug("trip-travel").orElseGet(() ->
+                saveCategory("Trip & Travel", "trip-travel", Gender.UNISEX,
+                        "Packable jackets, resort shirts, and travel-ready gear.",
+                        "https://images.unsplash.com/photo-1501555088652-021faa106b9b?auto=format&fit=crop&w=800&q=80"));
+        Category festivalCat = categoryRepository.findBySlug("festivals-ethnic").orElseGet(() ->
+                saveCategory("Festivals", "festivals-ethnic", Gender.UNISEX,
+                        "Vibrant ethnic kurtas, festive tunics, and celebration wear.",
+                        "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80"));
+        Category marriageCat = categoryRepository.findBySlug("marriage-wedding").orElseGet(() ->
+                saveCategory("Marriage & Wedding", "marriage-wedding", Gender.UNISEX,
+                        "Tailored sherwanis, wedding blazers, lehengas, and occasion wear.",
+                        "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80"));
+        Category accCat = categoryRepository.findBySlug("accessories").orElseGet(() ->
+                saveCategory("Accessories", "accessories", Gender.UNISEX,
+                        "Crossbody bags, sunglasses, caps, and everyday essentials.",
+                        "https://images.unsplash.com/photo-1523779917675-b6ed3a42a561?auto=format&fit=crop&w=800&q=80"));
+        Category sandalsCat = categoryRepository.findBySlug("sandals").orElseGet(() ->
+                saveCategory("Sandals", "sandals", Gender.UNISEX,
+                        "Cloud slides, leather sandals, and effortless slip-ons.",
+                        "https://images.unsplash.com/photo-1603487742131-4160ec999306?auto=format&fit=crop&w=800&q=80"));
+        Category shoesCat = categoryRepository.findBySlug("shoes").orElseGet(() ->
+                saveCategory("Shoes", "shoes", Gender.UNISEX,
+                        "Street sneakers, running kicks, and classic boots.",
+                        "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80"));
+
+        // Trip & Travel
+        seedIfAbsent("packable-trip-windbreaker", "Packable Trip Windbreaker", "SHOPEVA TRAVEL",
+                "Ultralight water-repellent windbreaker that folds into its own pocket.",
+                "2299.00", 15, Gender.UNISEX, tripCat, 25, "S,M,L,XL", "Cobalt,Olive,Black", "Ripstop Nylon",
+                "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("weekender-travel-duffel", "Weekender Travel Duffel", "SHOPEVA TRAVEL",
+                "Cabin-approved 40L canvas & vegan-leather travel duffel bag.",
+                "2799.00", 20, Gender.UNISEX, tripCat, 18, "ONE SIZE", "Charcoal,Tan", "Heavy Canvas",
+                "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("breeze-resort-linen-shirt", "Breeze Resort Linen Shirt", "SHOPEVA TRAVEL",
+                "Relaxed Cuban-collar linen shirt made for beach & hill-station getaways.",
+                "1699.00", 10, Gender.MEN, tripCat, 30, "S,M,L,XL", "Ivory,Sage,Sand", "100% Linen",
+                "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("wanderer-cargo-shorts", "Wanderer Cargo Shorts", "SHOPEVA TRAVEL",
+                "Quick-dry stretch travel shorts with secure zip passport pocket.",
+                "1399.00", 15, Gender.UNISEX, tripCat, 28, "S,M,L,XL", "Khaki,Slate", "Nylon Spandex",
+                "https://images.unsplash.com/photo-1591195853828-11db59a44f6b?auto=format&fit=crop&w=900&q=80");
+
+        // Festivals
+        seedIfAbsent("festive-embroidered-kurta-set", "Festive Embroidered Kurta", "SHOPEVA ETHNIC",
+                "Breathable silk-blend festive kurta with subtle tonal threadwork.",
+                "2499.00", 25, Gender.MEN, festivalCat, 22, "S,M,L,XL", "Marigold,Ivory,Emerald", "Silk Cotton Blend",
+                "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("festive-mirrorwork-anarkali", "Festive Mirror-Work Tunic Set", "SHOPEVA ETHNIC",
+                "Flared festive ethnic set with delicate mirror accents and organza dupatta.",
+                "3299.00", 20, Gender.WOMEN, festivalCat, 16, "XS,S,M,L,XL", "Crimson,Teal,Mustard", "Georgette",
+                "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("festive-nehru-jacket", "Jacquard Festive Nehru Jacket", "SHOPEVA ETHNIC",
+                "Structured bandhgala waistcoat with woven geometric festive motif.",
+                "2199.00", 15, Gender.MEN, festivalCat, 20, "S,M,L,XL", "Midnight Blue,Wine", "Woven Jacquard",
+                "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("kids-festive-ethnic-set", "Kids Festive Kurta Set", "SHOPEVA KIDS",
+                "Soft cotton-silk festive kurta & pajama set designed for comfort.",
+                "1499.00", 20, Gender.KIDS, festivalCat, 24, "4-5Y,6-7Y,8-9Y,10-12Y", "Saffron,Royal Blue", "Cotton Silk",
+                "https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=900&q=80");
+
+        // Marriage & Wedding
+        seedIfAbsent("royal-ivory-sherwani", "Royal Ivory Wedding Sherwani", "SHOPEVA COUTURE",
+                "Tailored wedding sherwani with antique gold buttons and mandarin collar.",
+                "6999.00", 20, Gender.MEN, marriageCat, 10, "S,M,L,XL", "Ivory,Champagne", "Raw Silk",
+                "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("sequined-wedding-lehenga", "Sequined Bridal & Reception Lehenga", "SHOPEVA COUTURE",
+                "Hand-embellished reception lehenga with flowing net dupatta.",
+                "7499.00", 25, Gender.WOMEN, marriageCat, 8, "XS,S,M,L", "Blush Rose,Champagne Gold", "Silk Net",
+                "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("tailored-wedding-tuxedo", "Midnight Velvet Tuxedo Blazer", "SHOPEVA COUTURE",
+                "Slim-fit satin-lapel tuxedo blazer crafted for cocktail & reception nights.",
+                "4999.00", 15, Gender.MEN, marriageCat, 14, "S,M,L,XL", "Midnight Black,Emerald", "Velvet Blend",
+                "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("pastel-organza-saree", "Pastel Floral Organza Saree", "SHOPEVA COUTURE",
+                "Lightweight hand-painted pastel organza saree with scalloped border.",
+                "4299.00", 20, Gender.WOMEN, marriageCat, 12, "ONE SIZE", "Lilac,Peach,Mint", "Pure Organza",
+                "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=900&q=80");
+
+        // Accessories
+        seedIfAbsent("leather-crossbody-bag", "Minimalist Leather Crossbody", "SHOPEVA ACC",
+                "Compact everyday sling bag with brushed metal clasp and adjustable strap.",
+                "1799.00", 20, Gender.UNISEX, accCat, 30, "ONE SIZE", "Espresso,Black,Tan", "Vegan Pebbled Leather",
+                "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("retro-aviator-sunglasses", "Retro UV400 Sunglasses", "SHOPEVA ACC",
+                "Acetate frame polarized sunglasses with anti-glare gradient lenses.",
+                "999.00", 25, Gender.UNISEX, accCat, 40, "ONE SIZE", "Tortoise,Jet Black", "Bio-Acetate",
+                "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("heavy-canvas-cap", "Washed Street Baseball Cap", "SHOPEVA ACC",
+                "6-panel unstructured pigment-dyed cotton twill cap.",
+                "699.00", 15, Gender.UNISEX, accCat, 45, "ONE SIZE", "Washed Charcoal,Olive,Cream", "100% Cotton Twill",
+                "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("classic-chronograph-watch", "Chronograph Matte Steel Watch", "SHOPEVA ACC",
+                "Water-resistant minimalist dial timepiece with interchangeable strap.",
+                "2999.00", 20, Gender.UNISEX, accCat, 18, "ONE SIZE", "Matte Black,Silver", "316L Stainless Steel",
+                "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=80");
+
+        // Sandals
+        seedIfAbsent("cloud-foam-slides", "Cloud Foam Street Slides", "SHOPEVA FOOTWEAR",
+                "Ultra-cushioned contoured EVA slides for recovery and everyday wear.",
+                "899.00", 20, Gender.UNISEX, sandalsCat, 40, "UK 6,UK 7,UK 8,UK 9,UK 10", "Bone,Jet Black,Sage", "Dual-Density EVA",
+                "https://images.unsplash.com/photo-1603487742131-4160ec999306?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("tan-leather-sandals", "Tan Leather Buckle Sandals", "SHOPEVA FOOTWEAR",
+                "Ergonomic cork-footbed two-strap sandals with suede lining.",
+                "1699.00", 15, Gender.UNISEX, sandalsCat, 25, "UK 6,UK 7,UK 8,UK 9,UK 10", "Tan,Espresso", "Leather & Cork",
+                "https://images.unsplash.com/photo-1562273138-f46be4ebdf33?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("strappy-block-heel-sandals", "Strappy Block Heel Sandals", "SHOPEVA FOOTWEAR",
+                "Cushioned 2.5-inch block heel sandals ideal for parties and weddings.",
+                "1999.00", 25, Gender.WOMEN, sandalsCat, 20, "UK 4,UK 5,UK 6,UK 7,UK 8", "Champagne,Nude,Black", "Vegan Suede",
+                "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("kids-velcro-sport-sandals", "Kids Adventure Grip Sandals", "SHOPEVA KIDS",
+                "Quick-dry cushioned kids sandals with dual velcro straps and grip sole.",
+                "999.00", 15, Gender.KIDS, sandalsCat, 30, "UK 1,UK 2,UK 3,UK 4", "Navy/Lime,Coral", "EVA & Mesh",
+                "https://images.unsplash.com/photo-1560769629-975ec94e6a86?auto=format&fit=crop&w=900&q=80");
+
+        // Shoes
+        seedIfAbsent("chunky-retro-sneakers", "Chunky Retro Street Sneakers", "SHOPEVA FOOTWEAR",
+                "Layered suede & mesh low-top sneakers with high-rebound midsole.",
+                "3499.00", 25, Gender.UNISEX, shoesCat, 24, "UK 6,UK 7,UK 8,UK 9,UK 10", "White/Crimson,Triple Black", "Suede & Breathable Mesh",
+                "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("knit-runner-pro-shoes", "Knit Runner Pro Sneakers", "SHOPEVA FOOTWEAR",
+                "Featherweight sock-knit running shoes with responsive foam cushioning.",
+                "2999.00", 20, Gender.UNISEX, shoesCat, 28, "UK 6,UK 7,UK 8,UK 9,UK 10", "Volt Grey,Obsidian", "Engineered Knit",
+                "https://images.unsplash.com/photo-1460353581641-37baddab0fa2?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("suede-chelsea-boots", "Suede Chelsea Boots", "SHOPEVA FOOTWEAR",
+                "Classic ankle Chelsea boots with elastic side gussets and crepe sole.",
+                "3899.00", 15, Gender.MEN, shoesCat, 15, "UK 7,UK 8,UK 9,UK 10", "Sand Suede,Dark Brown", "Genuine Suede",
+                "https://images.unsplash.com/photo-1638247025967-b4e38f787b76?auto=format&fit=crop&w=900&q=80");
+        seedIfAbsent("high-top-canvas-kicks", "High-Top Canvas Kicks", "SHOPEVA FOOTWEAR",
+                "Vulcanized rubber-sole high-top sneakers built for everyday street style.",
+                "2199.00", 20, Gender.UNISEX, shoesCat, 32, "UK 5,UK 6,UK 7,UK 8,UK 9", "Off-White,Jet Black", "14oz Organic Canvas",
+                "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&w=900&q=80");
+    }
+
+    private void seedIfAbsent(
+            String slug, String name, String brand, String description,
+            String price, int discountPercent, Gender gender, Category category,
+            int stock, String sizes, String colors, String material, String imageUrl
+    ) {
+        if (!productRepository.existsBySlug(slug)) {
+            saveProduct(name, slug, brand, description, new BigDecimal(price), discountPercent,
+                    gender, category, stock, sizes, colors, material, true, true, List.of(imageUrl));
+        }
     }
 
     private Category saveCategory(String name, String slug, Gender gender, String desc, String imageUrl) {

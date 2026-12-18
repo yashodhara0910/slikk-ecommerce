@@ -77,6 +77,43 @@ public class OrderService {
 
         CartDto summary = DtoMapper.toCartDto(cart);
 
+        BigDecimal discountedSubtotal = summary.subtotal().subtract(summary.discountTotal()).max(BigDecimal.ZERO);
+        BigDecimal shippingFee = summary.shippingFee();
+        String appliedPromo = null;
+        BigDecimal promoDiscount = BigDecimal.ZERO;
+
+        if (request.promoCode() != null && !request.promoCode().isBlank()) {
+            String code = request.promoCode().trim().toUpperCase();
+            switch (code) {
+                case "SLIKK10", "SAVE10" -> {
+                    appliedPromo = code;
+                    promoDiscount = discountedSubtotal.multiply(BigDecimal.valueOf(0.10))
+                            .setScale(2, RoundingMode.HALF_UP);
+                }
+                case "DROP200" -> {
+                    if (discountedSubtotal.compareTo(BigDecimal.valueOf(999)) < 0) {
+                        throw ApiException.badRequest("Promo code DROP200 requires a minimum order of ₹999");
+                    }
+                    appliedPromo = code;
+                    promoDiscount = BigDecimal.valueOf(200).min(discountedSubtotal).setScale(2, RoundingMode.HALF_UP);
+                }
+                case "FREESHIP" -> {
+                    appliedPromo = code;
+                    shippingFee = BigDecimal.ZERO;
+                }
+                default -> throw ApiException.badRequest("Invalid promo code: " + code);
+            }
+        }
+
+        BigDecimal finalTotal = discountedSubtotal.subtract(promoDiscount).max(BigDecimal.ZERO)
+                .add(shippingFee).setScale(2, RoundingMode.HALF_UP);
+
+        LocalDate today = LocalDate.now();
+        LocalDate estimatedShippingDate = today.plusDays(1);
+        LocalDate estimatedDeliveryDate = shippingFee.compareTo(BigDecimal.ZERO) == 0
+                ? today.plusDays(3)
+                : today.plusDays(4);
+
         Order order = new Order();
         order.setOrderNumber(generateOrderNumber());
         order.setUser(user);
@@ -84,8 +121,12 @@ public class OrderService {
         order.setShippingAddressSnapshot(address.toFormattedSnapshot());
         order.setSubtotal(summary.subtotal());
         order.setDiscountTotal(summary.discountTotal());
-        order.setShippingFee(summary.shippingFee());
-        order.setTotalAmount(summary.totalAmount());
+        order.setShippingFee(shippingFee);
+        order.setPromoCode(appliedPromo);
+        order.setPromoDiscount(promoDiscount);
+        order.setTotalAmount(finalTotal);
+        order.setEstimatedShippingDate(estimatedShippingDate);
+        order.setEstimatedDeliveryDate(estimatedDeliveryDate);
         order.setStatus(OrderStatus.PLACED);
 
         for (CartItem cartItem : cart.getItems()) {
@@ -126,7 +167,10 @@ public class OrderService {
             payment.setTransactionId("COD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
         } else {
             payment.setPaymentStatus(PaymentStatus.PAID);
-            payment.setTransactionId("TXN-" + UUID.randomUUID().toString().substring(0, 10).toUpperCase());
+            String txnId = (request.transactionId() != null && !request.transactionId().isBlank())
+                    ? request.transactionId().trim()
+                    : "TXN-" + UUID.randomUUID().toString().substring(0, 10).toUpperCase();
+            payment.setTransactionId(txnId);
             payment.setPaidAt(Instant.now());
         }
         order.setPayment(payment);

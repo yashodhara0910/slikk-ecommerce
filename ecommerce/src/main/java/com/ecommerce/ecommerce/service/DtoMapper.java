@@ -14,6 +14,8 @@ import com.ecommerce.ecommerce.entity.*;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
 
@@ -182,6 +184,16 @@ public final class DtoMapper {
                 p.getPaidAt()
         );
 
+        LocalDate baseDate = order.getCreatedAt() != null
+                ? order.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDate()
+                : LocalDate.now();
+        LocalDate shippingDate = order.getEstimatedShippingDate() != null
+                ? order.getEstimatedShippingDate()
+                : baseDate.plusDays(1);
+        LocalDate deliveryDate = order.getEstimatedDeliveryDate() != null
+                ? order.getEstimatedDeliveryDate()
+                : (order.getShippingFee().compareTo(BigDecimal.ZERO) == 0 ? baseDate.plusDays(3) : baseDate.plusDays(4));
+
         return new OrderDto(
                 order.getId(),
                 order.getOrderNumber(),
@@ -192,8 +204,12 @@ public final class DtoMapper {
                 order.getSubtotal(),
                 order.getDiscountTotal(),
                 order.getShippingFee(),
+                order.getPromoCode(),
+                order.getPromoDiscount() != null ? order.getPromoDiscount() : BigDecimal.ZERO,
                 order.getTotalAmount(),
                 order.getStatus(),
+                shippingDate,
+                deliveryDate,
                 itemDtos,
                 paymentDto,
                 order.getCreatedAt(),

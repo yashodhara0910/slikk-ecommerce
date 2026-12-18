@@ -57,6 +57,28 @@ export function formatINR(value) {
   return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 0 });
 }
 
+export function formatExactDate(dateStr) {
+  if (!dateStr) return '—';
+  // Handle YYYY-MM-DD LocalDate without timezone shift
+  const parts = String(dateStr).split('T')[0].split('-');
+  const d = parts.length === 3
+    ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
+    : new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return String(dateStr);
+  return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+export function getEstimatedShippingDates(isFreeExpress = false) {
+  const now = new Date();
+  const shipDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const deliveryDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (isFreeExpress ? 3 : 4));
+  const fmt = (d) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  return {
+    shippingDate: fmt(shipDate),
+    deliveryDate: fmt(deliveryDate)
+  };
+}
+
 export function showToast(message, isError = false) {
   let toast = document.getElementById('slikk-toast');
   if (!toast) {
@@ -86,15 +108,19 @@ export async function renderNavbar(activeKey = '') {
 
   host.innerHTML = `
     <div class="announcement-bar">
-      ⚡ SLIKK DROP 04 — FREE EXPRESS SHIPPING OVER ₹1,499 • <span>NEW SEASON LIVE</span>
+      ⚡ shopeva.com DROP 04 — FREE EXPRESS SHIPPING OVER ₹1,499 • <span>NEW SEASON LIVE</span>
     </div>
     <header class="navbar">
       <div class="container nav-inner">
-        <a href="/index.html" class="brand-logo">SLIKK<span class="brand-dot"></span></a>
+        <a href="/index.html" class="brand-logo" aria-label="SHOPEVA Home">
+          <img src="/images/shopeva-logo.png" alt="SHOPEVA" style="height:34px;width:auto;object-fit:contain;" />
+        </a>
         <nav class="nav-links" id="nav-links">
           <a href="/shop.html?gender=MEN" class="${activeKey === 'MEN' ? 'active' : ''}">Men</a>
           <a href="/shop.html?gender=WOMEN" class="${activeKey === 'WOMEN' ? 'active' : ''}">Women</a>
-          <a href="/shop.html" class="${activeKey === 'CATEGORIES' ? 'active' : ''}">Categories</a>
+          <a href="/shop.html?gender=KIDS" class="${activeKey === 'KIDS' ? 'active' : ''}">Kids</a>
+          <a href="/shop.html?category=shoes" class="${activeKey === 'SHOES' ? 'active' : ''}">Shoes</a>
+          <a href="/shop.html?category=accessories" class="${activeKey === 'ACC' ? 'active' : ''}">Accessories</a>
           <a href="/shop.html?sort=discount" class="${activeKey === 'DROPS' ? 'active' : ''}">Deals</a>
         </nav>
         <form class="nav-search" id="nav-search-form">
@@ -137,7 +163,9 @@ export function renderFooter() {
       <div class="container">
         <div class="footer-grid">
           <div>
-            <a href="/index.html" class="brand-logo" style="color:#fff;margin-bottom:12px;">SLIKK<span class="brand-dot"></span></a>
+            <a href="/index.html" class="brand-logo" style="margin-bottom:12px;" aria-label="SHOPEVA Home">
+              <img src="/images/shopeva-logo.png" alt="SHOPEVA" style="height:34px;width:auto;object-fit:contain;filter:brightness(0) invert(1);" />
+            </a>
             <p style="color:rgba(255,255,255,0.68);font-size:0.9rem;max-width:300px;">
               Contemporary streetwear, sculpted essentials, and rapid fashion drops engineered for everyday expression.
             </p>
@@ -146,8 +174,13 @@ export function renderFooter() {
             <h4>Shop</h4>
             <a href="/shop.html?gender=MEN">Men's Edit</a>
             <a href="/shop.html?gender=WOMEN">Women's Edit</a>
-            <a href="/shop.html?gender=UNISEX">Unisex Studio</a>
-            <a href="/shop.html?sort=discount">Flash Deals</a>
+            <a href="/shop.html?gender=KIDS">Kids' Edit</a>
+            <a href="/shop.html?category=trip-travel">Trip &amp; Travel</a>
+            <a href="/shop.html?category=festivals-ethnic">Festivals</a>
+            <a href="/shop.html?category=marriage-wedding">Marriage &amp; Wedding</a>
+            <a href="/shop.html?category=accessories">Accessories</a>
+            <a href="/shop.html?category=sandals">Sandals</a>
+            <a href="/shop.html?category=shoes">Shoes</a>
           </div>
           <div>
             <h4>Account</h4>
@@ -163,7 +196,7 @@ export function renderFooter() {
           </div>
         </div>
         <div class="footer-bottom">
-          <span>© 2026 SLIKK Fashion Studio. All rights reserved.</span>
+          <span>© 2026 shopeva.com. All rights reserved.</span>
           <span>Built with Java 27 + Spring Boot + MySQL</span>
         </div>
       </div>
@@ -192,22 +225,23 @@ export function renderProductCard(product, wishlistedIds = new Set()) {
   return `
     <article class="product-card">
       <div class="product-thumb">
-        <a href="/product.html?slug=${encodeURIComponent(product.slug)}">
+        <a href="/product.html?slug=${encodeURIComponent(product.slug)}" target="_blank" rel="noopener noreferrer">
           <img src="${escapeHtml(img)}" alt="${escapeHtml(product.name)}" loading="lazy" />
         </a>
-        ${product.discountPercent > 0 ? `<span class="discount-pill">-${product.discountPercent}%</span>` : ''}
+        ${product.discountPercent > 0 ? `<span class="discount-pill">-${product.discountPercent}% OFF</span>` : ''}
         <button class="wishlist-fab ${isWish ? 'active' : ''}" data-wish-id="${product.id}" title="Toggle Wishlist">
           ${isWish ? '♥' : '♡'}
         </button>
       </div>
-      <div class="product-body">
+      <div class="product-body" style="flex:1;display:flex;flex-direction:column;">
         <span class="product-brand">${escapeHtml(product.brand)} • ${escapeHtml(product.gender)}</span>
-        <a href="/product.html?slug=${encodeURIComponent(product.slug)}" class="product-title">${escapeHtml(product.name)}</a>
+        <a href="/product.html?slug=${encodeURIComponent(product.slug)}" target="_blank" rel="noopener noreferrer" class="product-title">${escapeHtml(product.name)}</a>
         ${stockLabel}
         <div class="product-price-row">
           <span class="price-now">${formatINR(product.effectivePrice)}</span>
           ${product.discountPercent > 0 ? `<span class="price-old">${formatINR(product.price)}</span>` : ''}
         </div>
+        <a href="/product.html?slug=${encodeURIComponent(product.slug)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="margin-top:auto;padding-top:8px;padding-bottom:8px;width:100%;">View Details ↗</a>
       </div>
     </article>
   `;

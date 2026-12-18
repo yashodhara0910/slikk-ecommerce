@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 public class OrderDtos {
@@ -65,7 +66,13 @@ public class OrderDtos {
             Long addressId,
 
             @NotNull(message = "Payment method is required")
-            PaymentMethod paymentMethod
+            PaymentMethod paymentMethod,
+
+            @Size(max = 30)
+            String promoCode,
+
+            @Size(max = 100)
+            String transactionId
     ) {}
 
     public record OrderItemDto(
@@ -100,8 +107,12 @@ public class OrderDtos {
             BigDecimal subtotal,
             BigDecimal discountTotal,
             BigDecimal shippingFee,
+            String promoCode,
+            BigDecimal promoDiscount,
             BigDecimal totalAmount,
             OrderStatus status,
+            LocalDate estimatedShippingDate,
+            LocalDate estimatedDeliveryDate,
             List<OrderItemDto> items,
             PaymentDto payment,
             Instant createdAt,

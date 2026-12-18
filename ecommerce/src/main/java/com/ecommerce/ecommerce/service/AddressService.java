@@ -6,6 +6,7 @@ import com.ecommerce.ecommerce.entity.Address;
 import com.ecommerce.ecommerce.entity.User;
 import com.ecommerce.ecommerce.exception.ApiException;
 import com.ecommerce.ecommerce.repository.AddressRepository;
+import com.ecommerce.ecommerce.repository.OrderRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,10 +16,12 @@ import java.util.List;
 public class AddressService {
 
     private final AddressRepository addressRepository;
+    private final OrderRepository orderRepository;
     private final AuthService authService;
 
-    public AddressService(AddressRepository addressRepository, AuthService authService) {
+    public AddressService(AddressRepository addressRepository, OrderRepository orderRepository, AuthService authService) {
         this.addressRepository = addressRepository;
+        this.orderRepository = orderRepository;
         this.authService = authService;
     }
 
@@ -60,6 +63,7 @@ public class AddressService {
         User user = authService.getByEmail(email);
         Address address = addressRepository.findByIdAndUserId(addressId, user.getId())
                 .orElseThrow(() -> ApiException.notFound("Address not found"));
+        orderRepository.clearShippingAddress(addressId);
         addressRepository.delete(address);
     }
 }
