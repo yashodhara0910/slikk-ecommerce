@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "",
+  "outputDirectory": "ecommerce/src/main/resources/static",
+  "cleanUrls": false
+}
